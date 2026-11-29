@@ -2,7 +2,7 @@ ollama>=0.5  # think option
 yt-dlp[default]>=2026.11.23  # keep up to date: --update
 faster-whisper>=1.1.0  # BatchedInferencePipeline
 av>=11  # audio decoding (modules/transcriber.py load_audio), any version
-deno>=2.6  # JavaScript runtime for yt-dlp (YouTube), used if there is no Deno on PATH
+deno>=2.6; platform_machine in "x86_64 AMD64 arm64 aarch64"  # JavaScript runtime for yt-dlp (YouTube), used if there is no Deno on PATH
 mutagen>=1.47.0
 argcomplete>=3.2.1
 
