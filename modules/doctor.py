@@ -138,7 +138,8 @@ def check_youtube(r, base_dir):
 
 def check_transcription(r):
     r.section("Transcription")
-    from .device_selector import CUDA_LIBRARY_PACKAGES, _read_cache, add_cuda_library_dirs
+    from .device_selector import (CUDA_LIBRARY_PACKAGES, _fingerprint, _read_cache,
+                                  add_cuda_library_dirs)
     for package in ('faster-whisper', 'ctranslate2', 'av'):
         version = _version(package)
         if version:
@@ -165,9 +166,13 @@ def check_transcription(r):
     else:
         r.ok("No NVIDIA GPU seen: transcription on the CPU")
     cached = _read_cache()
-    if cached and cached.get('device'):
-        r.ok(f"Device chosen on this computer: {cached['device'].upper()} "
+    if cached and cached.get('device') and all(
+            cached.get(k) == v for k, v in _fingerprint().items()):
+        r.ok(f"Device chosen for this Python: {cached['device'].upper()} "
              "(YT2POST_DEVICE=cpu or cuda to force it)")
+    else:
+        # The GPU test result is kept for one Python environment: another one tests again
+        r.ok("GPU not tested yet with this Python: tested at the first transcription")
 
 
 def _ollama_url():

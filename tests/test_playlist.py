@@ -158,7 +158,8 @@ class TestTranscribePlaylist(unittest.TestCase):
         source = os.path.join(self.work, 'sources', 'youtube', 'playlists', videos[0]['source'])
         with open(source, encoding='utf-8') as f:
             self.assertEqual(json.load(f)['source_id'], 'youtube:vidv1')
-        self.assertIn('Playlist record (state of each video): sources/youtube/playlists/', out)
+        self.assertIn('Playlist record (state of each video): '
+                      + os.path.join('sources', 'youtube', 'playlists', ''), out)
 
     def test_playlist_record_is_updated_by_a_later_run(self):
         self._run('separate', fail={'https://youtu.be/v2'})
@@ -260,7 +261,8 @@ class TestHelpers(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True), patch.object(sys, 'stdout', out):
             ui.saved_files('Saved:', ['/w/1_a.txt', '/w/2_b.txt'])
         self.assertEqual(out.getvalue().splitlines()[2:],
-                         ['  Dir:   /w/', '  Files: 1_a.txt', '         2_b.txt'])
+                         [f'  Dir:   {os.path.abspath("/w")}{os.sep}', '  Files: 1_a.txt',
+                          '         2_b.txt'])
 
 
 if __name__ == '__main__':
