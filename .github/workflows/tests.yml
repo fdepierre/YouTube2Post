@@ -1,0 +1,86 @@
+# Tests on every push, and every week: a new version of a dependency
+# (yt-dlp, faster-whisper, PyAV...) can break the program without any change here.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'   # Mondays 05:17 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    # Python 3.14: informative only while faster-whisper's dependencies catch up
+    continue-on-error: ${{ matrix.python == '3.14' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.12', '3.14']
+    env:
+      NO_COLOR: '1'
+      # YouTube often blocks the IP addresses of CI servers: the YouTube
+      # tests run in their own job below, which may fail without failing this one
+      YT2POST_SKIP_YOUTUBE: '1'
+      YT2POST_NO_UPDATE_CHECK: '1'
+      YT2POST_DEVICE: cpu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          allow-prereleases: true
+          cache: pip
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: FFmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+      - name: Whisper models cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-models-${{ runner.os }}
+      - name: Install
+        run: python -m pip install -r requirements.txt
+      - name: Versions (--doctor)
+        run: python yt2post.py --doctor
+        continue-on-error: true   # informative: the tests below decide
+      - name: Tests
+        run: python -m pytest -q
+
+  youtube:
+    # A real download from YouTube: shows that the current yt-dlp still works
+    name: YouTube download (may be blocked by YouTube)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    env:
+      NO_COLOR: '1'
+      YT2POST_NO_UPDATE_CHECK: '1'
+      YT2POST_DEVICE: cpu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-models-${{ runner.os }}
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest -q tests/test_cli.py -k YouTube

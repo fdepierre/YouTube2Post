@@ -25,6 +25,8 @@ EXPECTED_WORDS = ['grow', 'weed', 'english', 'minute']
 
 
 def _online(url, timeout=5):
+    if os.environ.get('YT2POST_SKIP_YOUTUBE') and 'youtube' in url:
+        return False  # e.g. in CI, where YouTube often blocks the servers
     try:
         urllib.request.urlopen(url, timeout=timeout).close()
         return True

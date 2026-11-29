@@ -475,6 +475,12 @@ pytest --cov=modules --cov-report=html tests/
 
 View the coverage report at `htmlcov/index.html`
 
+The tests also run on GitHub (`.github/workflows/tests.yml`) on every push and every Monday,
+on Linux and Windows with Python 3.10, 3.12 and 3.14: a new version of a dependency that
+breaks the program shows up within a week. YouTube often blocks the servers of GitHub, so
+the YouTube download is tested in a separate job that may fail without failing the others
+(`YT2POST_SKIP_YOUTUBE=1` skips the YouTube tests anywhere).
+
 ### Security Checks
 
 With `pip install pip-audit bandit ruff` and [gitleaks](https://github.com/gitleaks/gitleaks/releases):
