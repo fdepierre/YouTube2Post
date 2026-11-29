@@ -8,10 +8,10 @@ The module includes error handling for missing dependencies and download failure
 
 import os
 import shutil
-from urllib.parse import parse_qs, urlparse
 
 from . import ui
 from .progress import Spinner
+from .youtube_urls import has_video, playlist_id  # noqa: F401 (also imported from here)
 
 try:
     import yt_dlp
@@ -111,23 +111,6 @@ _VIDEO_ERRORS = ('Video unavailable', 'This video is unavailable', 'Private vide
 
 def _is_video_error(error_text):
     return any(marker in error_text for marker in _VIDEO_ERRORS)
-
-
-def playlist_id(url):
-    """The playlist in a YouTube URL ('list=...'), or None."""
-    try:
-        values = parse_qs(urlparse(url).query).get('list')
-    except ValueError:
-        return None
-    return values[0] if values else None
-
-
-def has_video(url):
-    """True if the URL points to one video (watch?v=, youtu.be/, shorts/, live/)."""
-    parsed = urlparse(url)
-    if parsed.hostname and parsed.hostname.endswith('youtu.be'):
-        return len(parsed.path.strip('/')) > 0
-    return 'v' in parse_qs(parsed.query) or parsed.path.startswith(('/shorts/', '/live/'))
 
 
 def _parse_yt_dlp_version(version_string):

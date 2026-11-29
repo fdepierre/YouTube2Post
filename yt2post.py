@@ -27,18 +27,17 @@ import json
 import os
 import sys
 
-import argcomplete
-
 from modules.config_manager import ConfigManager
 from modules.directory_manager import DirectoryManager
-from modules.youtube_downloader import YouTubeDownloader, has_video, playlist_id
-from modules.transcriber import Transcriber, transcript_path
+from modules.youtube_urls import has_video, playlist_id
 from modules.source_export import (PlaylistRecord, file_source, transcription_settings,
                                    write_source, youtube_source)
-from modules.ollama_manager import OllamaManager
 from modules.clipboard import youtube_url_from_clipboard, write_clipboard
 from modules import ui
 from modules import sysinfo
+
+# yt-dlp, faster-whisper and ollama are imported only when a step needs them:
+# --help, --doctor and --update work even when one of them is missing or broken.
 
 # config.json and its relative directories are relative to this script, so the
 # program can be started from any directory (e.g. through a shell alias).
@@ -96,7 +95,11 @@ def main():
     parser.add_argument('url_or_input', help='URL of the YouTube video or input file (mp3 or text) for processing. '
                         'With -t or -f, if omitted, the YouTube URL is taken from the clipboard.', nargs='?')
 
-    argcomplete.autocomplete(parser)
+    try:
+        import argcomplete
+        argcomplete.autocomplete(parser)
+    except ImportError:
+        pass  # shell completion only
     args = parser.parse_args()
     ui.verbose = args.verbose
 
@@ -210,6 +213,7 @@ def run(args):
 
     youtube_downloader = None
     if transcribe and not local_mp3:
+        from modules.youtube_downloader import YouTubeDownloader
         youtube_downloader = YouTubeDownloader(tmp_directory=tmp_dir, verbose=args.verbose)
 
     # A link to a playlist: decide first what to transcribe, so the user can
@@ -257,6 +261,7 @@ def run(args):
 
     chat_manager = None
     if chat:
+        from modules.ollama_manager import OllamaManager
         steps.next()
         model_name = OllamaManager().choose_model(ask=args.model_select)
         steps.done(f"Ollama model: {ui.style(model_name, 'bold')}")
@@ -264,6 +269,7 @@ def run(args):
 
     transcript_file = source
     if transcribe:
+        from modules.transcriber import Transcriber
         steps.next()
         transcriber = Transcriber(work_directory=work_dir, announce=False)
         steps.done(f"{transcriber.model_name} on {transcriber.device.upper()}")
@@ -338,6 +344,7 @@ def transcribe_playlist(steps, transcriber, downloader, playlist, mode, work_dir
     (transcribed, failed, pending) in the playlist's record. Returns the file with every
     transcript (for the chat), or None.
     """
+    from modules.transcriber import transcript_path
     videos = playlist['entries']
     # One file with every transcript: the result in 'combined' mode, and
     # what the chat (-f) reads in 'separate' mode
