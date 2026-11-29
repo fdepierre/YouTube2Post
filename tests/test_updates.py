@@ -1,0 +1,148 @@
+"""yt-dlp updates: the daily check against PyPI, its fallback on the version's age, --update."""
+
+import datetime
+import json
+import os
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from modules import updates
+
+
+class TestVersions(unittest.TestCase):
+    def test_version_date(self):
+        self.assertEqual(updates.version_date('2026.11.23'), datetime.date(2026, 11, 23))
+        self.assertEqual(updates.version_date('2026.7.20.234742.dev0'), datetime.date(2026, 7, 20))
+        self.assertIsNone(updates.version_date('1.2.3'))
+        self.assertIsNone(updates.version_date(None))
+
+    def test_version_key_compares_dates(self):
+        self.assertGreater(updates.version_key('2026.11.23'), updates.version_key('2026.10.26'))
+        self.assertGreater(updates.version_key('2026.11.23.1'), updates.version_key('2026.11.23'))
+
+
+class TestOutdatedMessage(unittest.TestCase):
+    TODAY = datetime.date(2026, 11, 29)
+
+    def test_newer_version_on_pypi(self):
+        message = updates.outdated_message('2026.10.26', '2026.11.23', self.TODAY)
+        self.assertIn('yt-dlp 2026.11.23 is out (you have 2026.10.26)', message)
+        self.assertIn('--update', message)
+
+    def test_up_to_date(self):
+        self.assertIsNone(updates.outdated_message('2026.11.23', '2026.11.23', self.TODAY))
+
+    def test_development_version_newer_than_stable(self):
+        self.assertIsNone(updates.outdated_message('2026.11.25.1234', '2026.11.23', self.TODAY))
+
+    def test_offline_young_version(self):
+        self.assertIsNone(updates.outdated_message('2026.11.23', None, self.TODAY))
+
+    def test_offline_old_version(self):
+        # The version of the November 2026 failure: 34 days old
+        message = updates.outdated_message('2026.10.26', None, self.TODAY)
+        self.assertIn('34 days old', message)
+
+    def test_not_installed(self):
+        self.assertIsNone(updates.outdated_message(None, '2026.11.23', self.TODAY))
+
+
+class _Response:
+    def __init__(self, version):
+        self.body = json.dumps({'info': {'version': version}}).encode()
+
+    def read(self, *args):
+        return self.body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class TestLatestVersion(unittest.TestCase):
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.cache = os.path.join(self._dir.name, updates.CACHE_FILE)
+
+    def tearDown(self):
+        self._dir.cleanup()
+
+    def test_asks_pypi_once_a_day(self):
+        with patch('urllib.request.urlopen', return_value=_Response('2026.11.23')) as get:
+            self.assertEqual(updates.latest_version(self.cache, now=1000.0), '2026.11.23')
+            self.assertEqual(updates.latest_version(self.cache, now=1000.0 + 3600), '2026.11.23')
+            self.assertEqual(get.call_count, 1)  # the second answer came from the cache
+            updates.latest_version(self.cache, now=1000.0 + updates.CHECK_EVERY + 1)
+            self.assertEqual(get.call_count, 2)  # a day later: asked again
+
+    def test_offline(self):
+        with patch('urllib.request.urlopen', side_effect=OSError('no network')):
+            self.assertIsNone(updates.latest_version(self.cache))
+        self.assertFalse(os.path.exists(self.cache))  # offline is not remembered
+
+    def test_damaged_cache(self):
+        with open(self.cache, 'w') as f:
+            f.write('not json')
+        with patch('urllib.request.urlopen', return_value=_Response('2026.11.23')):
+            self.assertEqual(updates.latest_version(self.cache), '2026.11.23')
+
+    def test_startup_check_can_be_turned_off(self):
+        with patch.dict(os.environ, {'YT2POST_NO_UPDATE_CHECK': '1'}), \
+             patch('urllib.request.urlopen') as get:
+            updates.startup_check(self._dir.name)
+        get.assert_not_called()
+
+    def test_startup_check_warns(self):
+        with patch.dict(os.environ, {'YT2POST_NO_UPDATE_CHECK': ''}), \
+             patch('urllib.request.urlopen', return_value=_Response('2099.1.1')), \
+             patch.object(updates, 'installed_version', return_value='2026.10.26'), \
+             patch.object(updates.ui, 'warn') as warn:
+            updates.startup_check(self._dir.name)
+        self.assertIn('yt-dlp 2099.1.1 is out', warn.call_args.args[0])
+
+
+class TestUpdateCommand(unittest.TestCase):
+    def test_pip_in_the_running_python(self):
+        command = updates.update_command('clone')
+        self.assertEqual(command[:5], [sys.executable, '-m', 'pip', 'install', '-U'])
+        self.assertEqual(command[-1], 'yt-dlp[default]')
+        self.assertIn('--pre', updates.update_command('pip', pre=True))
+
+    def test_uv_tool_upgrades_the_whole_program(self):
+        with patch('shutil.which', return_value='/usr/bin/uv'):
+            self.assertEqual(updates.update_command('uv-tool'),
+                             ['uv', 'tool', 'upgrade', 'youtube2post'])
+
+    def test_install_mode(self):
+        with tempfile.TemporaryDirectory() as d:
+            with patch.object(updates.sys, 'prefix', '/home/f/.local/share/uv/tools/youtube2post'):
+                self.assertEqual(updates.install_mode(d), 'uv-tool')
+            with patch.object(updates.sys, 'prefix', '/home/f/.conda/envs/p3.12'):
+                self.assertEqual(updates.install_mode(d), 'pip')
+                os.mkdir(os.path.join(d, '.git'))
+                self.assertEqual(updates.install_mode(d), 'clone')
+
+    def test_update_reports_the_new_version(self):
+        with tempfile.TemporaryDirectory() as d, \
+             patch.object(updates, 'installed_version', return_value='2026.10.26'), \
+             patch.object(updates, '_version_now', return_value='2026.11.23'), \
+             patch('subprocess.call', return_value=0) as call, \
+             patch('builtins.print'), patch.object(updates.ui, 'success') as success:
+            self.assertEqual(updates.update(d), 0)
+        call.assert_called_once()
+        self.assertIn('2026.10.26 → 2026.11.23', success.call_args.args[0])
+
+    def test_failed_update(self):
+        with tempfile.TemporaryDirectory() as d, \
+             patch('subprocess.call', return_value=1), patch('builtins.print'), \
+             patch.object(updates.ui, 'error') as error:
+            self.assertEqual(updates.update(d), 1)
+        error.assert_called_once()
+
+
+if __name__ == '__main__':
+    unittest.main()

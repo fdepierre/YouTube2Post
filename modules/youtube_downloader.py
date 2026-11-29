@@ -11,6 +11,7 @@ import shutil
 
 from . import ui
 from .progress import Spinner
+from .updates import UPDATE_HINT
 from .youtube_urls import has_video, playlist_id  # noqa: F401 (also imported from here)
 
 try:
@@ -49,6 +50,9 @@ class _DownloadDisplay:
     def __init__(self, verbose=False):
         self.verbose = verbose  # show all of yt-dlp's messages, as details
         self.state = {}
+        # YouTube's JavaScript challenge could not be solved: usually an
+        # out-of-date yt-dlp (some formats are then missing, or none)
+        self.challenge_failed = False
         self.spinner = Spinner(self._text)
 
     def _text(self, elapsed):
@@ -83,10 +87,25 @@ class _DownloadDisplay:
     info = debug
 
     def warning(self, msg):
+        if _is_challenge_failure(msg):
+            first = not self.challenge_failed
+            self.challenge_failed = True
+            if not self.verbose:
+                # One line instead of the JavaScript runtime's error and stack
+                if first:
+                    self.spinner.message(ui.style(
+                        "YouTube's JavaScript challenge could not be solved "
+                        "(some audio formats may be missing)", 'yellow'))
+                return
         self.spinner.message(ui.style(msg.strip(), 'yellow'))
 
     def error(self, msg):
         pass  # raised as DownloadError and reported by the caller
+
+
+def _is_challenge_failure(msg):
+    """A yt-dlp warning saying YouTube's 'n' or signature challenge was not solved."""
+    return 'challenge' in msg and ('solving failed' in msg or 'Error solving' in msg)
 
 
 def _short_error(error):
@@ -123,6 +142,29 @@ def _parse_yt_dlp_version(version_string):
     return tuple(parts)
 
 
+def _python_deno():
+    """The Deno executable of the 'deno' package from PyPI (installed with the
+    program), or None. The Deno on PATH, if any, is preferred."""
+    try:
+        import deno
+        path = deno.find_deno_bin()
+    except Exception:
+        return None
+    return path if path and os.path.isfile(path) else None
+
+
+def detect_js_runtimes():
+    """yt-dlp js_runtimes, in priority order: {'deno': {'path': ...}, ...}."""
+    runtimes = {}
+    for name, executable in _JS_RUNTIME_CANDIDATES:
+        path = shutil.which(executable)
+        if not path and name == 'deno':
+            path = _python_deno()
+        if path:
+            runtimes[name] = {'path': path}
+    return runtimes
+
+
 class YouTubeDownloader:
     """
     A class to handle YouTube video downloads and audio extraction.
@@ -149,6 +191,7 @@ class YouTubeDownloader:
         self.tmp_directory = tmp_directory
         self.verbose = verbose
         self.info = None  # metadata of the last downloaded video
+        self.challenge_failed = False  # for the last download: see _DownloadDisplay
         os.makedirs(self.tmp_directory, exist_ok=True)
         
         # Verify FFmpeg installation
@@ -161,13 +204,9 @@ class YouTubeDownloader:
             )
 
     def _detect_js_runtimes(self):
-        """Return yt-dlp js_runtimes for every supported runtime on PATH."""
-        runtimes = {}
-        for name, executable in _JS_RUNTIME_CANDIDATES:
-            path = shutil.which(executable)
-            if path:
-                runtimes[name] = {'path': path}
-        return runtimes
+        """Return yt-dlp js_runtimes: every supported runtime on PATH, and the
+        Deno of the 'deno' Python package if there is no Deno on PATH."""
+        return detect_js_runtimes()
 
     def _base_ydl_opts(self, js_runtimes):
         """Build shared yt-dlp options for audio extraction."""
@@ -288,6 +327,7 @@ class YouTubeDownloader:
             )
 
         display = _DownloadDisplay(verbose=self.verbose)
+        self.challenge_failed = False
         say = display.spinner.message
         errors = []
         info = None
@@ -321,16 +361,20 @@ class YouTubeDownloader:
                         raise Exception(f'Unexpected error while downloading: {e}') from e
                 if info is not None:
                     break
+        self.challenge_failed = display.challenge_failed
 
         if info is None:
             hint = ''
             if not js_runtimes:
                 hint = (
-                    ' Install Deno (https://deno.com) or make sure Node.js is on PATH, '
-                    'then run: pip install -U "yt-dlp[default]".'
+                    ' Install Deno (https://deno.com, or: pip install deno) or make sure '
+                    'Node.js is on PATH, then run the program with --update.'
                 )
+            elif display.challenge_failed:
+                hint = f' {UPDATE_HINT}.'
             else:
-                hint = ' YouTube may be blocking downloads for now: try again later, or update yt-dlp.'
+                hint = (' YouTube may be blocking downloads for now: try again later, or update '
+                        'yt-dlp (--update).')
             raise Exception(
                 f'Error downloading the video with every YouTube client '
                 f'(first error: {errors[0] if errors else "unknown"}).{hint}'
@@ -344,6 +388,8 @@ class YouTubeDownloader:
         if not (audio_file and os.path.exists(audio_file) and os.path.exists(json_file)):
             raise Exception('Failed to locate downloaded files')
 
+        if display.challenge_failed:
+            ui.warn(f"Downloaded, but {UPDATE_HINT[0].lower()}{UPDATE_HINT[1:]}")
         self.info = info
         abr = info.get('abr') if ui.verbose else None
         ui.detail(f"Audio format {info.get('format_id')}: {info.get('acodec')} "

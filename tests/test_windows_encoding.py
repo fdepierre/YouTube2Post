@@ -26,6 +26,7 @@ class TestWindowsEncoding(unittest.TestCase):
              patch.object(tr, 'select_device', return_value=('cpu', 'int8')), \
              patch.object(tr, 'WhisperModel'), \
              patch.object(tr, 'BatchedInferencePipeline') as pipeline, \
+             patch.object(tr, 'load_audio', return_value=[0.0] * 16000), \
              patch('builtins.open', _windows_open):
             pipeline.return_value.transcribe.return_value = (
                 [MagicMock(text=text, end=1.0)], MagicMock(duration=1.0, language='fr'))

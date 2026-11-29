@@ -92,6 +92,14 @@ def main():
                              'yet, then stop (run again for the next ones)')
     parser.add_argument('--redo', action='store_true',
                         help='For a playlist with -j: transcribe again the videos already done')
+    parser.add_argument('--update', action='store_true',
+                        help='Update yt-dlp (when YouTube downloads fail), then stop')
+    parser.add_argument('--pre', action='store_true',
+                        help='With --update: take yt-dlp\'s development version, for a YouTube '
+                             'change not yet fixed in the stable one')
+    parser.add_argument('--doctor', action='store_true',
+                        help='Check the installation (yt-dlp, JavaScript runtime, GPU, Ollama...) '
+                             'and show how to fix each problem, then stop')
     parser.add_argument('url_or_input', help='URL of the YouTube video or input file (mp3 or text) for processing. '
                         'With -t or -f, if omitted, the YouTube URL is taken from the clipboard.', nargs='?')
 
@@ -102,6 +110,16 @@ def main():
         pass  # shell completion only
     args = parser.parse_args()
     ui.verbose = args.verbose
+
+    # Maintenance commands first: "yt --update" works with the alias yt = "... -t"
+    if args.update:
+        from modules import updates
+        sys.exit(updates.update(BASE_DIR, pre=args.pre))
+    if args.pre:
+        parser.error("--pre goes with --update")
+    if args.doctor:
+        from modules import doctor
+        sys.exit(doctor.run(BASE_DIR))
 
     if not (args.transcribe or args.chat or args.full):
         parser.print_help()
@@ -213,6 +231,8 @@ def run(args):
 
     youtube_downloader = None
     if transcribe and not local_mp3:
+        from modules import updates
+        updates.startup_check(tmp_dir)  # at most once a day; never updates by itself
         from modules.youtube_downloader import YouTubeDownloader
         youtube_downloader = YouTubeDownloader(tmp_directory=tmp_dir, verbose=args.verbose)
 
@@ -283,7 +303,11 @@ def run(args):
                 audio_file, json_file = source, mp3_metadata_file(source, tmp_dir)
             else:
                 steps.next(source)
-                audio_file, json_file = youtube_downloader.download_audio(source)
+                try:
+                    audio_file, json_file = youtube_downloader.download_audio(source)
+                except Exception as e:
+                    offer_update(youtube_downloader, e)
+                    raise
                 title = (youtube_downloader.info or {}).get('title', os.path.basename(audio_file))
                 steps.done(f"{ui.style(title, 'bold')}, {youtube_downloader.downloaded_size(audio_file)}")
 
@@ -315,6 +339,28 @@ def run(args):
     if chat:
         steps.next()
         chat_manager.interactive_chat(transcript_file)
+
+
+def offer_update(downloader, error):
+    """
+    After a failed download, if YouTube's challenge was not solved (usually an
+    out-of-date yt-dlp), offer to update yt-dlp now. Only when someone can
+    answer: never in a script or a scheduled task.
+    """
+    if not (downloader.challenge_failed and sys.stdin.isatty()):
+        return
+    from modules import updates
+    ui.error(f"\n✖ Error: {error}")
+    try:
+        answer = input(ui.style("yt-dlp is probably out of date. ", 'yellow')
+                       + "Update it now? [Y/n] ").strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        sys.exit(1)
+    if answer in ('', 'y', 'yes', 'o', 'oui'):
+        if updates.update(BASE_DIR) == 0:
+            ui.note("Run the same command again to download the video.")
+    sys.exit(1)  # the error is already shown
 
 
 def _short(title, width=60):
