@@ -83,8 +83,8 @@ def check_python(r):
     r.section("Python")
     version = platform.python_version()
     text = f"Python {version} ({sys.executable})"
-    if sys.version_info < (3, 10):
-        r.fail(text + ": 3.10 or newer is needed")
+    if sys.version_info < (3, 11):
+        r.fail(text + ": 3.11 or newer is needed (yt-dlp requires it since its 2026.10.26 version)")
     else:
         r.ok(text)
 
