@@ -103,7 +103,8 @@ class TestUtf8Output(unittest.TestCase):
             capture_output=True, cwd=project,
             env={**os.environ, 'PYTHONIOENCODING': 'cp1252', 'NO_COLOR': '1'})
         self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', 'replace'))
-        self.assertEqual(result.stdout.decode('utf-8'), '  ✓ done\n✖ x\n')
+        # Windows ends lines with \r\n
+        self.assertEqual(result.stdout.decode('utf-8').replace('\r\n', '\n'), '  ✓ done\n✖ x\n')
 
 
 if __name__ == '__main__':
