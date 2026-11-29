@@ -22,6 +22,46 @@ from faster_whisper import BatchedInferencePipeline, WhisperModel  # noqa: E402
 from faster_whisper.utils import download_model  # noqa: E402
 
 
+SAMPLE_RATE = 16000  # Whisper's input: 16 kHz mono
+
+
+def load_audio(path, sample_rate=SAMPLE_RATE):
+    """
+    Decode an audio file (Opus, AAC, mp3...) to 16 kHz mono float32 samples,
+    with PyAV (its wheels include FFmpeg's libraries).
+
+    faster-whisper 1.2.1 decodes with av.open(..., metadata_errors='ignore'),
+    an argument removed in PyAV 19: decoding here, and giving faster-whisper
+    the samples, works with every PyAV version, so av needs no upper bound.
+    """
+    import av
+    import numpy as np
+    from av.audio.resampler import AudioResampler
+
+    try:
+        container = av.open(path, mode='r', metadata_errors='ignore')
+    except TypeError:  # PyAV 19+: no metadata_errors (bad tags never raise)
+        container = av.open(path, mode='r')
+    resampler = AudioResampler(format='s16', layout='mono', rate=sample_rate)
+    chunks = []
+    with container:
+        frames = container.decode(audio=0)
+        while True:
+            try:
+                frame = next(frames)
+            except StopIteration:
+                break
+            except av.error.InvalidDataError:
+                continue  # a damaged frame: skip it, as faster-whisper does
+            for out in resampler.resample(frame):
+                chunks.append(out.to_ndarray().reshape(-1))
+        for out in resampler.resample(None):  # flush the resampler
+            chunks.append(out.to_ndarray().reshape(-1))
+    if not chunks:
+        return np.zeros(0, dtype=np.float32)
+    return np.concatenate(chunks).astype(np.float32) / 32768.0
+
+
 def _model_is_downloaded(model_name):
     """True if the Whisper model is already on disk (no download needed)."""
     if os.path.isdir(model_name):
@@ -200,8 +240,9 @@ class Transcriber:
         """Transcribe the audio, in `language` if known (else it is detected)."""
         task = "speech detection" if language else "speech and language detection"
         with Spinner(f"Preparing audio (decoding, {task})...") as spinner:
+            audio = load_audio(audio_file) if isinstance(audio_file, str) else audio_file
             segments, info = self.pipeline.transcribe(
-                audio_file, batch_size=self.BATCH_SIZE, language=language,
+                audio, batch_size=self.BATCH_SIZE, language=language,
                 language_detection_segments=self.DETECTION_SEGMENTS)
             spinner.stop(keep=f"  Audio prepared in {ui.clock(time.monotonic() - spinner.start)}")
         self.language_given = language is not None

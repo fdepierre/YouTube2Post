@@ -20,6 +20,7 @@ class TestTranscriberModelChoice(unittest.TestCase):
             'downloaded': patch.object(tr, '_model_is_downloaded', return_value=True),
             'download': patch.object(tr, 'download_model', side_effect=lambda name, **kw: name),
             'spinner': patch.object(tr, 'Spinner'),
+            'audio': patch.object(tr, 'load_audio', return_value=[0.0] * 16000),
         }
         self.m = {k: p.start() for k, p in self.patches.items()}
 
