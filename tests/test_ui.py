@@ -1,5 +1,6 @@
 import io
 import os
+import subprocess
 import sys
 import unittest
 from unittest.mock import patch
@@ -48,8 +49,9 @@ class TestSavedFile(unittest.TestCase):
         out = io.StringIO()
         with patch.dict(os.environ, {}, clear=True), patch.object(sys, 'stdout', out):
             ui.saved_file('Transcript saved to:', '/data/work/My_video_transcript.txt')
+        work = os.path.abspath('/data/work') + os.sep  # C:\\data\\work\\ on Windows
         self.assertEqual(out.getvalue(), '\nTranscript saved to:\n'
-                                         '  Dir:  /data/work/\n'
+                                         f'  Dir:  {work}\n'
                                          '  File: My_video_transcript.txt\n')
 
     def test_text_and_timed_versions(self):
@@ -57,10 +59,12 @@ class TestSavedFile(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True), patch.object(sys, 'stdout', out):
             ui.saved_file('Transcript saved to:', '/data/work/My_video_transcript.txt',
                           timed='/data/work/sources/youtube/abc/transcript-123.json')
+        work = os.path.abspath('/data/work') + os.sep
+        timed = os.path.join('sources', 'youtube', 'abc', 'transcript-123.json')
         self.assertEqual(out.getvalue(), '\nTranscript saved to:\n'
-                                         '  Dir:        /data/work/\n'
+                                         f'  Dir:        {work}\n'
                                          '  Text:       My_video_transcript.txt\n'
-                                         '  With times: sources/youtube/abc/transcript-123.json\n')
+                                         f'  With times: {timed}\n')
 
 
 class TestDetail(unittest.TestCase):
@@ -84,9 +88,22 @@ class TestFormatDetail(unittest.TestCase):
         with patch.dict(os.environ, {'NO_COLOR': '1'}), \
              patch.object(ui.shutil, 'get_terminal_size', return_value=os.terminal_size((50, 20))):
             lines = ui.format_detail(text, TTY()).split('\n')
-        self.assertTrue(lines[0].startswith('    · Model files: ~/.cache/'))
+        self.assertTrue(lines[0].startswith(f'    · Model files: ~{os.sep}.cache{os.sep}'))
         self.assertTrue(all(l.startswith('      ') for l in lines[1:]))
         self.assertTrue(all(len(l) <= 49 for l in lines))
+
+
+
+class TestUtf8Output(unittest.TestCase):
+    def test_redirected_output_in_a_code_page_without_check_marks(self):
+        # Windows, 2026-11-29: output to a pipe was cp1252, and '✓' stopped the program
+        project = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        result = subprocess.run(
+            [sys.executable, '-c', "from modules import ui; ui.note('done'); ui.error('✖ x')"],
+            capture_output=True, cwd=project,
+            env={**os.environ, 'PYTHONIOENCODING': 'cp1252', 'NO_COLOR': '1'})
+        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', 'replace'))
+        self.assertEqual(result.stdout.decode('utf-8'), '  ✓ done\n✖ x\n')
 
 
 if __name__ == '__main__':

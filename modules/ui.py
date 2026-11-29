@@ -52,6 +52,25 @@ if sys.platform == 'win32':
     _enable_windows_ansi()
 
 
+def _utf8_output():
+    """
+    Write UTF-8 when the output is not already UTF-8. On Windows, output
+    redirected to a file or a pipe (a log, a scheduled task, the tests) uses
+    the ANSI code page, cp1252, which has no '✓': printing one raised
+    UnicodeEncodeError and stopped the program. A console already gets Unicode.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        encoding = (getattr(stream, 'encoding', None) or '').lower().replace('-', '')
+        if encoding != 'utf8' and hasattr(stream, 'reconfigure'):
+            try:
+                stream.reconfigure(encoding='utf-8', errors='replace')
+            except (ValueError, OSError):
+                pass
+
+
+_utf8_output()
+
+
 def style(text, *styles):
     """Return text wrapped in the given styles (e.g. 'bold', 'cyan'), if colours are on."""
     if not styles or not use_color():
