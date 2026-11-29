@@ -12,6 +12,7 @@ import shutil
 from . import ui
 from .progress import Spinner
 from .updates import UPDATE_HINT
+from .js_runtime import detect_js_runtimes
 from .youtube_urls import has_video, playlist_id  # noqa: F401 (also imported from here)
 
 try:
@@ -23,14 +24,6 @@ except ImportError:
 
 # yt-dlp 2025.11.12+ requires an external JS runtime for YouTube.
 _MIN_YTDLP_VERSION = (2025, 11, 12)
-
-# JS runtimes supported by yt-dlp, in priority order.
-_JS_RUNTIME_CANDIDATES = (
-    ('deno', 'deno'),
-    ('node', 'node'),
-    ('quickjs', 'qjs'),
-    ('bun', 'bun'),
-)
 
 
 def _size(num_bytes):
@@ -140,29 +133,6 @@ def _parse_yt_dlp_version(version_string):
         except ValueError:
             break
     return tuple(parts)
-
-
-def _python_deno():
-    """The Deno executable of the 'deno' package from PyPI (installed with the
-    program), or None. The Deno on PATH, if any, is preferred."""
-    try:
-        import deno
-        path = deno.find_deno_bin()
-    except Exception:
-        return None
-    return path if path and os.path.isfile(path) else None
-
-
-def detect_js_runtimes():
-    """yt-dlp js_runtimes, in priority order: {'deno': {'path': ...}, ...}."""
-    runtimes = {}
-    for name, executable in _JS_RUNTIME_CANDIDATES:
-        path = shutil.which(executable)
-        if not path and name == 'deno':
-            path = _python_deno()
-        if path:
-            runtimes[name] = {'path': path}
-    return runtimes
 
 
 class YouTubeDownloader:

@@ -27,7 +27,6 @@ In PowerShell, install the tools (each command can be run again safely):
 winget install --id Git.Git -e
 winget install --id Python.Python.3.12 -e
 winget install --id Gyan.FFmpeg.Essentials -e
-winget install --id DenoLand.Deno -e
 winget install --id Ollama.Ollama -e    # only for the chat options -c and -f
 ```
 
@@ -38,8 +37,12 @@ git clone https://github.com/fdepierre/YouTube2Post.git
 cd YouTube2Post
 python -m pip install -r requirements.txt
 ollama pull qwen3.5:4b                  # only for the chat options -c and -f
+python yt2post.py --doctor              # checks the installation, says how to fix each problem
 python yt2post.py -t                    # transcribes the YouTube link copied in the browser
 ```
+
+Deno, the JavaScript runtime `yt-dlp` needs for YouTube, is installed by `pip` with the
+program (the `deno` package). A Deno already on the PATH is used first.
 
 Python 3.12 is the version tested on Windows. Transcription runs on the CPU with the `base`
 model, or on an NVIDIA GPU with `large-v3-turbo` after one more command (see
@@ -63,14 +66,32 @@ model, or on an NVIDIA GPU with `large-v3-turbo` after one more command (see
 3. **Install the external tools:**
 
    - [FFmpeg](https://ffmpeg.org/download.html), on your PATH.
-   - A JavaScript runtime, needed by `yt-dlp` for YouTube: [Deno](https://deno.com)
-     (recommended) or Node.js, on your PATH.
 
    On Windows, see the [winget commands](#windows-everything-with-winget) above.
 
-4. **Optional, NVIDIA GPU:** see [Transcription Device](#transcription-device-cpu--gpu).
+   The JavaScript runtime that `yt-dlp` needs for YouTube, Deno, comes with the Python
+   packages (the `deno` package from PyPI, official Deno binaries). A Deno on the PATH is
+   used first; to install one for all your Python environments (Linux, WSL, macOS):
 
-5. **Ollama** (only for the chat options `-c` and `-f`):
+   ```bash
+   curl -fsSL https://deno.land/install.sh | sh     # then reopen the terminal
+   ```
+
+   Under WSL, the Deno installed by winget on Windows is not seen: install it in WSL as above,
+   or rely on the `deno` package. Node.js also works, but `yt-dlp` is tested with Deno first.
+
+4. **Check the installation:**
+
+   ```bash
+   python yt2post.py --doctor
+   ```
+
+   Each line is ✓ (fine), ⚠ (works, should be fixed) or ✖ (a feature will not work), with
+   the command that fixes it.
+
+5. **Optional, NVIDIA GPU:** see [Transcription Device](#transcription-device-cpu--gpu).
+
+6. **Ollama** (only for the chat options `-c` and `-f`):
 
    [Install Ollama](https://ollama.com/download) (it runs as a background service) and
    download at least one model, for example:
@@ -80,6 +101,33 @@ model, or on an NVIDIA GPU with `large-v3-turbo` after one more command (see
    ```
 
    There is no need to start the model with `ollama run`: Ollama loads it on the first question.
+
+## Keeping it working: `--update`
+
+YouTube changes often, and an old `yt-dlp` then stops downloading (for example, in November
+2026, *"n challenge solving failed"*). `yt-dlp` publishes a stable version about once a month.
+
+- At most once a day, a YouTube download first asks PyPI for the latest `yt-dlp` (a few
+  seconds at most; nothing if offline) and says so in one yellow line if yours is older.
+  Without network, a version older than 30 days is reported. Nothing is updated by itself.
+  `YT2POST_NO_UPDATE_CHECK=1` turns this check off.
+- When a download fails because YouTube's challenge could not be solved, the program offers
+  to update `yt-dlp` at once.
+- To update by hand:
+
+  ```bash
+  python yt2post.py --update          # or: yt --update (with the alias below)
+  python yt2post.py --update --pre    # yt-dlp's development version, for a YouTube change
+                                      # not yet fixed in the stable version
+  ```
+
+  Only `yt-dlp` is updated, in the Python that runs the program (your conda environment, for
+  example). The other libraries (faster-whisper, CTranslate2, PyAV) change only when you
+  update them, after the tests. From a git clone, `git pull` updates YouTube2Post itself.
+- `python yt2post.py --doctor` shows the versions in use and what to fix.
+
+Several Python environments (e.g. conda `p3.12` and `p3.14`) each have their own `yt-dlp`:
+update each one. Deno on the PATH is shared by all of them (`deno upgrade` updates it).
 
 ## Usage
 
@@ -191,6 +239,10 @@ python yt2post.py -v -t <YouTube_URL>
 
 # A playlist, without being asked what to do (see Playlists below)
 python yt2post.py -t -p separate <playlist_URL>
+
+# Check the installation; update yt-dlp (see Keeping it working above)
+python yt2post.py --doctor
+python yt2post.py --update
 ```
 
 ### Playlists
@@ -364,8 +416,11 @@ To use an NVIDIA GPU, install the CUDA 12 libraries used by faster-whisper (~1 G
 In PowerShell on Windows, or in a shell on Linux / WSL (the same `python` that runs yt2post):
 
 ```bash
-python -m pip install nvidia-cublas-cu12 nvidia-cudnn-cu12
+python -m pip install nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"
 ```
+
+CTranslate2 (used by faster-whisper) is built for CUDA 12 and cuDNN 9: the `cu12` packages
+work with recent NVIDIA drivers, and `==9.*` keeps a future cuDNN 10 from being installed.
 
 Nothing else to set up (no PATH or `LD_LIBRARY_PATH`): the program loads them from where pip
 installed them (Python's site-packages directories only, never the current directory). The
@@ -390,8 +445,12 @@ next run tests the GPU again automatically.
 - **The chat model reads untrusted text:** a video's transcript or description could contain
   instructions aimed at the model (prompt injection). The model has no tools or access to your
   files, so this can only affect its answers: keep a critical eye on them.
-- **Dependencies** are installed with minimum versions (`>=`), to get security fixes; update
-  them from time to time with `pip install -U -r requirements.txt`.
+- **Dependencies** are installed with minimum versions (`>=`), to get security fixes. Only
+  `yt-dlp` is meant to be updated often (`--update`, see
+  [Keeping it working](#keeping-it-working---update)); update the others from time to time
+  with `pip install -U -r requirements.txt`, then run the tests.
+- **Update check:** once a day at most, the program asks `pypi.org` for the latest `yt-dlp`
+  version (no data about you or your videos is sent). `YT2POST_NO_UPDATE_CHECK=1` turns it off.
 
 ## Development
 
@@ -439,13 +498,17 @@ YouTube2Post/
 │   ├── config_manager.py       # Configuration handling
 │   ├── device_selector.py      # CPU/GPU detection for transcription
 │   ├── directory_manager.py    # File and directory management
+│   ├── doctor.py               # --doctor: installation check
+│   ├── js_runtime.py           # JavaScript runtimes for yt-dlp (Deno first)
 │   ├── ollama_manager.py       # AI model interaction
 │   ├── progress.py             # Spinner and live progress line
 │   ├── source_export.py        # Timestamped JSON source of each transcription
 │   ├── sysinfo.py              # Hardware and load details (verbose mode)
 │   ├── transcriber.py          # Audio transcription
 │   ├── ui.py                   # Colours and numbered steps
-│   └── youtube_downloader.py   # YouTube video processing
+│   ├── updates.py              # yt-dlp: daily check against PyPI, --update
+│   ├── youtube_downloader.py   # YouTube video processing
+│   └── youtube_urls.py         # What a YouTube link points to (video, playlist)
 ├── tests/                      # Test suite
 ├── config.json                 # Configuration file
 ├── requirements.txt            # Python dependencies

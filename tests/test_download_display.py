@@ -2,6 +2,7 @@ import os
 import unittest
 from unittest.mock import patch
 
+from modules import js_runtime
 from modules import youtube_downloader as yd
 
 
@@ -63,15 +64,15 @@ class TestDownloadDisplay(unittest.TestCase):
 
 class TestJavaScriptRuntimes(unittest.TestCase):
     def test_deno_from_the_python_package_when_not_on_path(self):
-        with patch.object(yd.shutil, 'which', return_value=None), \
-             patch.object(yd, '_python_deno', return_value='/env/bin/deno'):
-            self.assertEqual(yd.detect_js_runtimes(), {'deno': {'path': '/env/bin/deno'}})
+        with patch.object(js_runtime.shutil, 'which', return_value=None), \
+             patch.object(js_runtime, 'python_deno', return_value='/env/bin/deno'):
+            self.assertEqual(js_runtime.detect_js_runtimes(), {'deno': {'path': '/env/bin/deno'}})
 
     def test_deno_on_path_comes_first(self):
-        with patch.object(yd.shutil, 'which', side_effect=lambda exe: '/usr/bin/' + exe
+        with patch.object(js_runtime.shutil, 'which', side_effect=lambda exe: '/usr/bin/' + exe
                           if exe in ('deno', 'node') else None), \
-             patch.object(yd, '_python_deno') as python_deno:
-            runtimes = yd.detect_js_runtimes()
+             patch.object(js_runtime, 'python_deno') as python_deno:
+            runtimes = js_runtime.detect_js_runtimes()
         self.assertEqual(list(runtimes), ['deno', 'node'])
         self.assertEqual(runtimes['deno']['path'], '/usr/bin/deno')
         python_deno.assert_not_called()
