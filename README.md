@@ -25,7 +25,7 @@ In PowerShell, install the tools (each command can be run again safely):
 
 ```powershell
 winget install --id Git.Git -e
-winget install --id Python.Python.3.12 -e
+winget install --id Python.Python.3.14 -e
 winget install --id Gyan.FFmpeg.Essentials -e
 winget install --id Ollama.Ollama -e    # only for the chat options -c and -f
 ```
@@ -44,7 +44,8 @@ python yt2post.py -t                    # transcribes the YouTube link copied in
 Deno, the JavaScript runtime `yt-dlp` needs for YouTube, is installed by `pip` with the
 program (the `deno` package). A Deno already on the PATH is used first.
 
-Python 3.12 is the version tested on Windows. Transcription runs on the CPU with the `base`
+Python 3.14 is the recommended version (supported until October 2030); 3.11 is the
+minimum. Transcription runs on the CPU with the `base`
 model, or on an NVIDIA GPU with `large-v3-turbo` after one more command (see
 [Transcription Device](#transcription-device-cpu--gpu)).
 
@@ -57,7 +58,8 @@ model, or on an NVIDIA GPU with `large-v3-turbo` after one more command (see
    cd YouTube2Post
    ```
 
-2. **Install the required packages** (Python 3.11 or newer: yt-dlp needs it since October 2026):
+2. **Install the required packages** (Python 3.11 or newer, as yt-dlp requires since
+   October 2026; 3.14 recommended):
 
    ```bash
    pip install -r requirements.txt
@@ -476,7 +478,8 @@ pytest --cov=modules --cov-report=html tests/
 View the coverage report at `htmlcov/index.html`
 
 The tests also run on GitHub (`.github/workflows/tests.yml`) on every push and every Monday,
-on Linux and Windows with Python 3.11, 3.12 and 3.14: a new version of a dependency that
+on Linux and Windows with Python 3.11, 3.12 and 3.14, and 3.15 for information (it
+waits for onnxruntime, used by faster-whisper): a new version of a dependency that
 breaks the program shows up within a week. YouTube often blocks the servers of GitHub, so
 the YouTube download is tested in a separate job that may fail without failing the others
 (`YT2POST_SKIP_YOUTUBE=1` skips the YouTube tests anywhere).

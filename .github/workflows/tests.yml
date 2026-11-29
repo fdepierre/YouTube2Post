@@ -16,13 +16,14 @@ jobs:
   tests:
     name: ${{ matrix.os }}, Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
-    # Python 3.14: informative only while faster-whisper's dependencies catch up
-    continue-on-error: ${{ matrix.python == '3.14' }}
+    # The newest Python is informative until every dependency publishes for it
+    # (3.15, November 2026: onnxruntime, used by faster-whisper, not yet)
+    continue-on-error: ${{ matrix.python == '3.15' }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python: ['3.11', '3.12', '3.14']
+        python: ['3.11', '3.12', '3.14', '3.15']
     env:
       NO_COLOR: '1'
       # YouTube often blocks the IP addresses of CI servers: the YouTube
@@ -31,8 +32,8 @@ jobs:
       YT2POST_NO_UPDATE_CHECK: '1'
       YT2POST_DEVICE: cpu
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
           allow-prereleases: true
@@ -47,7 +48,7 @@ jobs:
         if: runner.os == 'Windows'
         run: choco install ffmpeg -y --no-progress
       - name: Whisper models cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/huggingface
           key: whisper-models-${{ runner.os }}
@@ -69,16 +70,16 @@ jobs:
       YT2POST_NO_UPDATE_CHECK: '1'
       YT2POST_DEVICE: cpu
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
-          python-version: '3.12'
+          python-version: '3.14'
           cache: pip
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: ~/.cache/huggingface
           key: whisper-models-${{ runner.os }}

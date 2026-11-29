@@ -1,0 +1,8 @@
+# Keeps the GitHub Actions of the tests up to date (a pull request each time one
+# has a new version), so they never run on a runtime GitHub has dropped.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
