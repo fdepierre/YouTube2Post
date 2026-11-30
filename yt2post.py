@@ -35,21 +35,25 @@ from modules.source_export import (PlaylistRecord, file_source, transcription_se
 from modules.clipboard import youtube_url_from_clipboard, write_clipboard
 from modules import ui
 from modules import sysinfo
+from modules import paths
 
 # yt-dlp, faster-whisper and ollama are imported only when a step needs them:
 # --help, --doctor and --update work even when one of them is missing or broken.
 
-# config.json and its relative directories are relative to this script, so the
-# program can be started from any directory (e.g. through a shell alias).
+# The program's folder, and the folder of config.json and of its relative
+# directories (tmp/, work/): the same one when run from a git clone, so the
+# program can be started from any directory (e.g. through a shell alias);
+# Documents/YouTube2Post when installed as a package (see modules/paths.py).
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = paths.data_dir(BASE_DIR)
 
 # -p/--playlist: what to do with a link to a playlist
 PLAYLIST_MODES = ('video', 'separate', 'combined')
 
 
 def project_path(path):
-    """Return path as an absolute path, relative ones being taken from BASE_DIR."""
-    return os.path.normpath(os.path.join(BASE_DIR, os.path.expanduser(path)))
+    """Return path as an absolute path, relative ones being taken from DATA_DIR."""
+    return os.path.normpath(os.path.join(DATA_DIR, os.path.expanduser(path)))
 
 
 def get_input_from_clipboard_or_prompt():
@@ -119,7 +123,7 @@ def main():
         parser.error("--pre goes with --update")
     if args.doctor:
         from modules import doctor
-        sys.exit(doctor.run(BASE_DIR))
+        sys.exit(doctor.run(BASE_DIR, DATA_DIR))
 
     if not (args.transcribe or args.chat or args.full):
         parser.print_help()
@@ -216,7 +220,7 @@ def run(args):
     source = args.url_or_input
     local_mp3 = transcribe and is_local_mp3(source)
 
-    config_manager = ConfigManager(os.path.join(BASE_DIR, 'config.json'))
+    config_manager = ConfigManager(paths.config_file(DATA_DIR))
     tmp_dir = project_path(config_manager.read_config('tmp_directory'))
     work_dir = project_path(config_manager.read_config('work_directory'))
     DirectoryManager(tmp_directory=tmp_dir, work_directory=work_dir)
@@ -281,7 +285,11 @@ def run(args):
 
     chat_manager = None
     if chat:
-        from modules.ollama_manager import OllamaManager
+        try:
+            from modules.ollama_manager import OllamaManager
+        except ImportError as e:
+            raise Exception(f"The chat needs the ollama package ({e}): install YouTube2Post "
+                            "with its [chat] option, or: pip install ollama") from None
         steps.next()
         model_name = OllamaManager().choose_model(ask=args.model_select)
         steps.done(f"Ollama model: {ui.style(model_name, 'bold')}")
@@ -470,6 +478,21 @@ def transcribe_playlist(steps, transcriber, downloader, playlist, mode, work_dir
         if write_clipboard(os.path.dirname(os.path.abspath(saved[0]))):
             ui.note("Directory path copied to the clipboard")
     return combined
+
+
+def yt_command():
+    """
+    The "yt" command of the installed program: without -t, -c or -f, it
+    transcribes (the YouTube link copied in the browser, or the one given), as
+    the "yt" alias of the README does. "yt2post" keeps the full behaviour.
+    """
+    options = set(sys.argv[1:])
+    modes = {'-t', '--transcribe', '-c', '--chat', '-f', '--full', '--update', '--doctor',
+             '-h', '--help'}
+    if not options & modes and not any(o.startswith('-') and not o.startswith('--')
+                                       and set(o[1:]) & set('tcfh') for o in options):
+        sys.argv.insert(1, '-t')
+    main()
 
 
 if __name__ == '__main__':

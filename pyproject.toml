@@ -1,0 +1,51 @@
+# How pip and uv install YouTube2Post as a program, with a "yt" command:
+#   uv tool install --python 3.14 "youtube2post @ git+https://github.com/fdepierre/YouTube2Post@stable"
+# From a clone, "python yt2post.py" with requirements.txt still works as before.
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "youtube2post"
+version = "0.9.0"
+description = "Transcribe YouTube videos and mp3 files to text with Whisper, on your computer, to give them to an AI"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Franck Depierre" }]
+requires-python = ">=3.11"  # yt-dlp needs 3.11 since 2026.10.26; 3.14 recommended
+dependencies = [
+    # Follows YouTube: free to update (--update)
+    "yt-dlp[default]>=2026.11.23",
+    # Transcription: bounded, changed only after the tests
+    "faster-whisper>=1.2,<1.3",
+    "ctranslate2>=4.6,<5",
+    "av>=11",  # audio decoded by the program (any version, see transcriber.load_audio)
+    # JavaScript runtime for yt-dlp, where Deno publishes binaries (a Deno on PATH comes first)
+    'deno>=2.6; platform_machine in "x86_64 AMD64 arm64 aarch64"',
+    "mutagen>=1.47",
+    "argcomplete>=3.2",
+]
+
+[project.optional-dependencies]
+# NVIDIA GPU transcription: CUDA 12 libraries of CTranslate2 (without them: CPU)
+gpu = [
+    'nvidia-cublas-cu12; sys_platform == "win32" or sys_platform == "linux"',
+    'nvidia-cudnn-cu12==9.*; sys_platform == "win32" or sys_platform == "linux"',
+]
+# Chat about a transcript with a local Ollama model (-c, -f)
+chat = ["ollama>=0.5"]
+test = ["pytest>=7.4", "pytest-cov>=4.1"]
+
+[project.scripts]
+yt = "yt2post:yt_command"   # transcribes by default: "yt", "yt <link>"
+yt2post = "yt2post:main"    # every option, as "python yt2post.py"
+
+[project.urls]
+Homepage = "https://github.com/fdepierre/YouTube2Post"
+Issues = "https://github.com/fdepierre/YouTube2Post/issues"
+
+[tool.setuptools]
+py-modules = ["yt2post"]
+packages = ["modules"]

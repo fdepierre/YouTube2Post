@@ -209,12 +209,19 @@ def check_ollama(r):
         r.warn("Ollama has no model", "ollama pull qwen3.5:4b")
 
 
-def run(base_dir):
+def check_folders(r, base_dir, data_dir):
+    r.section("Folders")
+    r.ok(f"Program: {base_dir}")
+    r.ok(f"Transcripts and settings: {data_dir or base_dir} (config.json, work/)")
+
+
+def run(base_dir, data_dir=None):
     """Check everything; return 0 if every required part is there, else 1."""
     print(ui.style("YouTube2Post installation check", 'bold')
           + f" ({platform.system()}{', WSL' if environment() == 'wsl' else ''})")
     r = _Report()
     check_python(r)
+    check_folders(r, base_dir, data_dir)
     check_youtube(r, base_dir)
     try:
         check_transcription(r)
