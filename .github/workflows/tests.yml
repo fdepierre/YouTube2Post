@@ -161,7 +161,8 @@ jobs:
         run: |
           published="$RUNNER_TEMP/published"
           mkdir -p "$published" "$RUNNER_TEMP/launchers"
-          git archive origin/stable | tar -x -C "$published"
+          # tar inside the folder: on Windows, tar reads "D:" of D:\a\_temp as a remote host
+          git archive origin/stable | (cd "$published" && tar -x)
           # The entry points of every version published on stable: their launchers
           # may still be installed on users' computers
           for commit in $(git log --format=%H origin/stable -- pyproject.toml); do
@@ -195,8 +196,8 @@ jobs:
       - name: Publish this commit at the same place
         run: |
           published="$RUNNER_TEMP/published"
-          find "$published" -mindepth 1 -delete
-          git archive HEAD | tar -x -C "$published"
+          (cd "$published" && find . -mindepth 1 -delete)
+          git archive HEAD | (cd "$published" && tar -x)
       - name: yt --update (the published version's own)
         working-directory: ${{ runner.temp }}
         run: yt --update
