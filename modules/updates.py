@@ -134,9 +134,19 @@ def install_mode(base_dir):
 
 
 def update_command(mode, pre=False):
-    """The command that updates yt-dlp (or the whole program, installed with uv)."""
-    if mode == 'uv-tool' and shutil.which('uv'):
-        return ['uv', 'tool', 'upgrade', 'youtube2post'] + (['--prerelease', 'allow'] if pre else [])
+    """
+    The command that updates yt-dlp, or None. Installed with uv, the whole
+    program: its newest version (of the branch it was installed from) and
+    yt-dlp's; there is no pip in a uv tool environment.
+    """
+    if mode == 'uv-tool':
+        uv = shutil.which('uv')
+        if not uv:
+            return None
+        # --reinstall-package: download the branch's archive again (install.ps1
+        # installs from https://github.com/.../stable.zip, which uv would keep)
+        return ([uv, 'tool', 'upgrade', 'youtube2post', '--reinstall-package', 'youtube2post']
+                + (['--prerelease', 'allow'] if pre else []))
     return ([sys.executable, '-m', 'pip', 'install', '-U'] + (['--pre'] if pre else [])
             + ['yt-dlp[default]'])
 
@@ -157,6 +167,10 @@ def update(base_dir, pre=False):
     mode = install_mode(base_dir)
     before = installed_version()
     command = update_command(mode, pre)
+    if command is None:
+        ui.error("✖ The uv command is not found: open a new terminal and run "
+                 "\"uv tool upgrade youtube2post\" (see the README to install uv).")
+        return 1
     print(f"Updating yt-dlp{' (development version)' if pre else ''} "
           f"(installed: {before or 'none'})")
     ui.detail('Running: ' + ' '.join(command))
@@ -170,7 +184,9 @@ def update(base_dir, pre=False):
     else:
         ui.success(f"✓ yt-dlp {after or before} is already the latest"
                    + ("" if pre else " stable version; if YouTube still fails, try --update --pre"))
-    if mode == 'clone':
+    if mode == 'uv-tool':
+        ui.note("YouTube2Post itself was updated too, if a new version was out.")
+    elif mode == 'clone':
         ui.note(f"YouTube2Post itself is a git clone: run \"git pull\" in {base_dir} "
                 "for its new versions")
     return 0

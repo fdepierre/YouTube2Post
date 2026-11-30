@@ -85,3 +85,46 @@ jobs:
           key: whisper-models-${{ runner.os }}
       - run: python -m pip install -r requirements.txt
       - run: python -m pytest -q tests/test_cli.py -k YouTube
+
+  install:
+    # What a relative does on a new computer: uv, then YouTube2Post with its own
+    # Python 3.14 (install.ps1 on Windows), then "yt" on an mp3 from another folder.
+    # Installs this commit (YT2POST_SOURCE), not the stable branch.
+    name: Install with uv, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      NO_COLOR: '1'
+      YT2POST_NO_UPDATE_CHECK: '1'
+      YT2POST_DEVICE: cpu
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install (Windows, install.ps1)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:YT2POST_SOURCE = ([Uri]"$env:GITHUB_WORKSPACE").AbsoluteUri
+          ./install.ps1
+          "$env:USERPROFILE\.local\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: Install (Linux, uv)
+        if: runner.os == 'Linux'
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/uv" tool install --python 3.14 "youtube2post @ file://$GITHUB_WORKSPACE"
+      - name: yt --doctor
+        run: yt --doctor
+        continue-on-error: true   # informative (e.g. FFmpeg is not installed on Linux)
+      - name: First transcription, from another folder
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          cp "$GITHUB_WORKSPACE/tests/test_transcriber.mp3" .
+          yt test_transcriber.mp3 | tee out.txt
+          grep -q "Transcript saved to" out.txt
+          # In the user's Documents/YouTube2Post (or ~/YouTube2Post without Documents)
+          ls "$HOME"/Documents/YouTube2Post/work/*_transcript.txt 2>/dev/null \
+            || ls "$HOME"/YouTube2Post/work/*_transcript.txt

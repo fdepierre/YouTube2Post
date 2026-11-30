@@ -115,7 +115,10 @@ class TestUpdateCommand(unittest.TestCase):
     def test_uv_tool_upgrades_the_whole_program(self):
         with patch('shutil.which', return_value='/usr/bin/uv'):
             self.assertEqual(updates.update_command('uv-tool'),
-                             ['uv', 'tool', 'upgrade', 'youtube2post'])
+                             ['/usr/bin/uv', 'tool', 'upgrade', 'youtube2post',
+                              '--reinstall-package', 'youtube2post'])
+        with patch('shutil.which', return_value=None):  # never pip: a uv environment has none
+            self.assertIsNone(updates.update_command('uv-tool'))
 
     def test_install_mode(self):
         with tempfile.TemporaryDirectory() as d:
