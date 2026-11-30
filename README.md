@@ -17,7 +17,43 @@ This project provides a comprehensive tool for processing YouTube videos and eng
 - Live progress with a pessimistic remaining time, and a detailed mode (`-v`)
 - Everything runs on your computer: the transcript is only sent to your Ollama server
 
-## Installation
+## Quick start (to use it, not to develop it)
+
+**Windows**, in PowerShell (no administrator, no Python or git needed):
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/fdepierre/YouTube2Post/stable/install.ps1 | iex"
+```
+
+It installs [uv](https://docs.astral.sh/uv/) (which installs Python programs and Python
+itself), FFmpeg, then YouTube2Post with Python 3.14 and, if the computer has an NVIDIA card,
+the GPU libraries. Read [install.ps1](install.ps1) first if you prefer: it is short.
+
+**Linux, macOS, WSL**:
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh        # then open a new terminal
+uv tool install --python 3.14 "youtube2post @ https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip"
+```
+
+(FFmpeg from your package manager, e.g. `sudo apt install ffmpeg`.)
+
+Then, in a **new** terminal:
+
+| You want to | Type |
+|---|---|
+| Transcribe a YouTube video | copy its link in the browser, then `yt` |
+| Transcribe a given link or an mp3 file | `yt <link or file.mp3>` |
+| Check that everything works | `yt --doctor` |
+| Fix YouTube downloads that fail | `yt --update` |
+| Every other option (playlists, JSON, chat...) | `yt2post --help` |
+
+Transcripts go to the **YouTube2Post** folder in your **Documents**, with its `config.json`;
+the path of each transcript is copied to the clipboard, ready to be given to an AI.
+`yt --update` updates YouTube2Post and yt-dlp; `uv tool uninstall youtube2post` removes it.
+These commands install the `stable` branch, the tested version.
+
+## Installation (from a clone, to develop)
 
 ### Windows: everything with winget
 
@@ -367,7 +403,9 @@ What is planned next for the two programs is in ArchivTrace's
 
 ## Configuration
 
-The `config.json` file in the program's directory sets where files go:
+The `config.json` file sets where files go. It is in the program's directory when run from
+a clone, and in `Documents/YouTube2Post` (created at the first run) when installed with
+`uv` or `pip`; `YT2POST_HOME` chooses another folder, and `yt --doctor` shows the one in use:
 
 ```json
 {
@@ -382,7 +420,7 @@ The `config.json` file in the program's directory sets where files go:
 - `work_directory`: the transcripts (`<video_title>_transcript.txt`, with the title reduced
   to letters, digits, `_` and `-`)
 
-Relative paths are relative to the program's directory, wherever you start it from.
+Relative paths are relative to the folder of `config.json`, wherever you start the program from.
 Absolute paths (or `~/...`) can be used to put the files elsewhere.
 
 ### Ollama Model
@@ -451,6 +489,12 @@ next run tests the GPU again automatically.
   `yt-dlp` is meant to be updated often (`--update`, see
   [Keeping it working](#keeping-it-working---update)); update the others from time to time
   with `pip install -U -r requirements.txt`, then run the tests.
+- **Installation in one command:** `install.ps1` is fetched from this repository's `stable`
+  branch and runs uv's official installer (`astral.sh`); piping a script into PowerShell
+  trusts both, so read them first if in doubt, or type the commands of the Linux/macOS
+  section yourself. Installed with uv, the transcription libraries keep the bounds of
+  `pyproject.toml` (faster-whisper 1.2.x, CTranslate2 4.x): `yt --update` brings new
+  versions of yt-dlp and of YouTube2Post, not untested major versions of the others.
 - **Update check:** once a day at most, the program asks `pypi.org` for the latest `yt-dlp`
   version (no data about you or your videos is sent). `YT2POST_NO_UPDATE_CHECK=1` turns it off.
 
@@ -510,6 +554,7 @@ YouTube2Post/
 │   ├── doctor.py               # --doctor: installation check
 │   ├── js_runtime.py           # JavaScript runtimes for yt-dlp (Deno first)
 │   ├── ollama_manager.py       # AI model interaction
+│   ├── paths.py                # Where config.json, tmp/ and work/ go (clone or installed)
 │   ├── progress.py             # Spinner and live progress line
 │   ├── source_export.py        # Timestamped JSON source of each transcription
 │   ├── sysinfo.py              # Hardware and load details (verbose mode)
@@ -519,8 +564,10 @@ YouTube2Post/
 │   ├── youtube_downloader.py   # YouTube video processing
 │   └── youtube_urls.py         # What a YouTube link points to (video, playlist)
 ├── tests/                      # Test suite
-├── config.json                 # Configuration file
-├── requirements.txt            # Python dependencies
+├── config.json                 # Configuration file (clone)
+├── install.ps1                 # Installation on Windows in one command (uv)
+├── pyproject.toml              # The installable package: "yt" and "yt2post" commands
+├── requirements.txt            # Python dependencies (clone)
 └── yt2post.py                  # Main script
 ```
 
