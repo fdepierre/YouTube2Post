@@ -100,8 +100,16 @@ git push origin main:stable
 ```
 
 `yt --update` brings it to users (`uv tool upgrade youtube2post --reinstall-package
-youtube2post`, which downloads the branch's archive again). Bump `version` in
-`pyproject.toml` for a notable change.
+youtube2post`, which downloads the branch's archive again).
+
+Two rules, learnt on 30 November 2026 (an update broke the installed `yt`):
+
+- **Bump `version` in `pyproject.toml` for every published change.**
+- **Never remove or rename a function an installed launcher uses.** uv writes the `yt`
+  launcher at install time (`from yt2post import <function>`), and an update replaces the
+  code but not the launcher: `yt2post.yt_command` stays as an alias of `main` for the
+  launchers of version 0.9.0. To repair a broken launcher:
+  `uv tool install --force --python 3.14 "youtube2post[gpu] @ <the stable.zip URL>"`.
 
 To try `install.ps1` before publishing, install from the clone:
 

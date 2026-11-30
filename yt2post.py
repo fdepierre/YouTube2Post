@@ -492,5 +492,11 @@ def transcribe_playlist(steps, transcriber, downloader, playlist, mode, work_dir
     return combined
 
 
+# The "yt" launcher of version 0.9.0 (created by uv when installed) runs
+# yt2post.yt_command: an update replaces the code but not the launcher, so
+# this name must stay. Never remove a function an installed launcher uses.
+yt_command = main
+
+
 if __name__ == '__main__':
     main()
