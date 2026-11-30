@@ -32,7 +32,7 @@ jobs:
       YT2POST_NO_UPDATE_CHECK: '1'
       YT2POST_DEVICE: cpu
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
@@ -70,7 +70,7 @@ jobs:
       YT2POST_NO_UPDATE_CHECK: '1'
       YT2POST_DEVICE: cpu
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with:
           python-version: '3.14'
@@ -101,7 +101,7 @@ jobs:
       YT2POST_NO_UPDATE_CHECK: '1'
       YT2POST_DEVICE: cpu
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Install (Windows, install.ps1)
         if: runner.os == 'Windows'
         shell: pwsh
