@@ -128,3 +128,90 @@ jobs:
           # In the user's Documents/YouTube2Post (or ~/YouTube2Post without Documents)
           ls "$HOME"/Documents/YouTube2Post/work/*_transcript.txt 2>/dev/null \
             || ls "$HOME"/YouTube2Post/work/*_transcript.txt
+
+  update:
+    # What a user's "yt --update" does when this commit is published on stable:
+    # install the current stable, use it, publish this commit at the same place,
+    # run the installed (old) "yt --update", then check that "yt" still works.
+    # The source is a local folder standing for the stable branch's archive:
+    # its content changes, its address does not, as for the users.
+    # Would have caught 30 November 2026: "yt" failing with ImportError after an update.
+    name: Update with yt --update, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      NO_COLOR: '1'
+      YT2POST_NO_UPDATE_CHECK: '1'
+      YT2POST_DEVICE: cpu
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the stable branch and every version published on it
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-models-${{ runner.os }}
+      - name: The published version (stable) and its launchers
+        run: |
+          published="$RUNNER_TEMP/published"
+          mkdir -p "$published" "$RUNNER_TEMP/launchers"
+          git archive origin/stable | tar -x -C "$published"
+          # The entry points of every version published on stable: their launchers
+          # may still be installed on users' computers
+          for commit in $(git log --format=%H origin/stable -- pyproject.toml); do
+            git show "$commit:pyproject.toml" > "$RUNNER_TEMP/launchers/$commit.toml"
+          done
+          url=$(python -c "import pathlib, sys; print(pathlib.Path(sys.argv[1]).resolve().as_uri())" "$published")
+          echo "YT2POST_SOURCE=$url" >> "$GITHUB_ENV"
+          if git diff --quiet origin/stable HEAD -- yt2post.py modules pyproject.toml; then
+            echo "PROGRAM_CHANGED=" >> "$GITHUB_ENV"
+          else
+            echo "PROGRAM_CHANGED=--program-changed" >> "$GITHUB_ENV"
+          fi
+      - name: Install the published version (Windows, its install.ps1)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & "$env:RUNNER_TEMP\published\install.ps1"
+          "$env:USERPROFILE\.local\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: Install the published version (Linux, uv)
+        if: runner.os == 'Linux'
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/uv" tool install --python 3.14 "youtube2post @ $YT2POST_SOURCE"
+      - name: Transcribe with the published version
+        working-directory: ${{ runner.temp }}
+        run: |
+          cp "$GITHUB_WORKSPACE/tests/test_transcriber.mp3" .
+          yt test_transcriber.mp3 | tee before.txt
+          grep -q "Transcript saved to" before.txt
+      - name: Publish this commit at the same place
+        run: |
+          published="$RUNNER_TEMP/published"
+          find "$published" -mindepth 1 -delete
+          git archive HEAD | tar -x -C "$published"
+      - name: yt --update (the published version's own)
+        working-directory: ${{ runner.temp }}
+        run: yt --update
+      - name: Check the update (code replaced, every published launcher, version)
+        working-directory: ${{ runner.temp }}
+        run: |
+          tools=$(uv tool dir)
+          if command -v cygpath > /dev/null; then tools=$(cygpath -u "$tools"); fi
+          python="$tools/youtube2post/bin/python"
+          [ -x "$python" ] || python="$tools/youtube2post/Scripts/python.exe"
+          "$python" -I "$GITHUB_WORKSPACE/.github/scripts/check_update.py" \
+            "$RUNNER_TEMP/published" "$RUNNER_TEMP/launchers" $PROGRAM_CHANGED
+      - name: Transcribe with the updated version, from the same settings
+        working-directory: ${{ runner.temp }}
+        run: |
+          yt --help
+          yt test_transcriber.mp3 | tee after.txt
+          grep -q "Transcript saved to" after.txt

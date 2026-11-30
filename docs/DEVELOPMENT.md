@@ -82,6 +82,12 @@ YouTube ones.
 - **Install with uv**: what a user does on a new computer: `install.ps1` on Windows, uv on
   Linux, then `yt` on the test mp3 from another folder; the transcript must be in
   `Documents/YouTube2Post/work`;
+- **Update with yt --update**: what a user's `yt --update` does when this commit is
+  published: the current `stable` installed (`install.ps1` on Windows) and used on the test
+  mp3, this commit put in its place, the installed version's own `yt --update`, then `yt` on
+  the mp3 again. `.github/scripts/check_update.py` checks that the code was replaced, that
+  the function of every launcher ever published on `stable` still exists (whatever uv does
+  with the launchers), and warns when the program changed without a new version;
 - **YouTube download**: a real download; YouTube often blocks GitHub's servers ("Sign in to
   confirm you're not a bot"), so it may fail without failing the run.
 
@@ -110,6 +116,10 @@ Two rules, learnt on 30 November 2026 (an update broke the installed `yt`):
   code but not the launcher: `yt2post.yt_command` stays as an alias of `main` for the
   launchers of version 0.9.0. To repair a broken launcher:
   `uv tool install --force --python 3.14 "youtube2post[gpu] @ <the stable.zip URL>"`.
+
+The **Update** job on GitHub checks both before you publish: an error when a launcher's
+function is missing, a warning when the program changed and the version did not (bump it
+once per published version, not at every commit).
 
 To try `install.ps1` before publishing, install from the clone:
 
@@ -202,7 +212,7 @@ YouTube2Post/
 │   └── youtube_urls.py         # What a YouTube link points to (video, playlist)
 ├── tests/
 ├── docs/                       # This guide, DATA_LINEAGE.md (the JSON format)
-├── .github/                    # Tests on GitHub, Dependabot
+├── .github/                    # Tests on GitHub (scripts/check_update.py), Dependabot
 ├── config.json                 # Settings when run from the clone
 ├── install.ps1                 # Installation on Windows in one command
 ├── pyproject.toml              # The package: dependencies, the "yt" command
