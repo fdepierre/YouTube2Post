@@ -7,7 +7,6 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import yt2post
 from modules import paths
 
 
@@ -57,28 +56,6 @@ class TestDataDir(unittest.TestCase):
     @unittest.skipUnless(sys.platform == 'win32', 'Windows known folders')
     def test_windows_documents_known_folder(self):
         self.assertTrue(os.path.isdir(paths._windows_documents()))
-
-
-class TestYtCommand(unittest.TestCase):
-    """The installed "yt" command transcribes when no mode is given."""
-
-    def args_seen(self, *argv):
-        with patch.object(sys, 'argv', ['yt', *argv]), patch.object(yt2post, 'main') as main:
-            yt2post.yt_command()
-            main.assert_called_once()
-            return sys.argv[1:]
-
-    def test_alone_transcribes_the_copied_link(self):
-        self.assertEqual(self.args_seen(), ['-t'])
-
-    def test_link_or_options_without_a_mode(self):
-        self.assertEqual(self.args_seen('https://youtu.be/x'), ['-t', 'https://youtu.be/x'])
-        self.assertEqual(self.args_seen('-v', '-j', 'a.mp3'), ['-t', '-v', '-j', 'a.mp3'])
-
-    def test_a_mode_given_is_kept(self):
-        for argv in (['-c', 't.txt'], ['-f'], ['--update'], ['--doctor'], ['-h'], ['-tj'],
-                     ['--transcribe']):
-            self.assertEqual(self.args_seen(*argv), argv)
 
 
 if __name__ == '__main__':

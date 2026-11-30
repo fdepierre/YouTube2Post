@@ -92,10 +92,13 @@ class CliTestCase(unittest.TestCase):
 
 
 class TestArguments(CliTestCase):
-    def test_no_option_shows_help(self):
-        code, out = self.run_cli()
+    def test_no_option_transcribes(self):
+        # "yt" alone transcribes: nothing in the clipboard (no tool on the PATH), so it
+        # asks for a link or an mp3, and stops when none is given
+        code, out = self.run_cli(stdin='\n', env={'PATH': ''})
         self.assertEqual(code, 1)
-        self.assertIn('usage: yt2post.py', out)
+        self.assertIn('Enter a YouTube URL or .mp3 file', out)
+        self.assertNotIn('usage:', out)
 
     def test_help(self):
         code, out = self.run_cli('-h')

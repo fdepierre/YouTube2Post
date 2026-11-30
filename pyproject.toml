@@ -1,6 +1,6 @@
 # How pip and uv install YouTube2Post as a program, with a "yt" command:
 #   uv tool install --python 3.14 "youtube2post @ git+https://github.com/fdepierre/YouTube2Post@stable"
-# From a clone, "python yt2post.py" with requirements.txt still works as before.
+# From a clone: pip install -e ".[chat,test]" gives the same "yt" command (docs/DEVELOPMENT.md).
 
 [build-system]
 requires = ["setuptools>=77"]
@@ -39,8 +39,7 @@ chat = ["ollama>=0.5"]
 test = ["pytest>=7.4", "pytest-cov>=4.1"]
 
 [project.scripts]
-yt = "yt2post:yt_command"   # transcribes by default: "yt", "yt <link>"
-yt2post = "yt2post:main"    # every option, as "python yt2post.py"
+yt = "yt2post:main"   # "yt" transcribes the copied link; "yt --help" for every option
 
 [project.urls]
 Homepage = "https://github.com/fdepierre/YouTube2Post"

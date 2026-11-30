@@ -8,8 +8,9 @@ based on the content. It supports three main operations:
 - Chat only: Initiates a chat session based on an existing transcript
 - Full process: Combines both operations (download, transcribe, and chat)
 
-Usage:
-    python yt2post.py (-t | -c | -f) [-m] [-v] [-p MODE] [-j] [<youtube_url_or_file>]
+Usage (installed: "yt"; from a clone: "python yt2post.py"):
+    yt [-t | -c | -f] [-m] [-v] [-p MODE] [-j] [<youtube_url_or_file>]
+    Without -t, -c or -f: transcribe (-t).
 
 Arguments:
     <youtube_url_or_file>   URL of the YouTube video or path to a local .mp3 file to process
@@ -77,10 +78,22 @@ def get_input_from_clipboard_or_prompt():
 def main():
     # Initialize argument parser with program description
     parser = argparse.ArgumentParser(
-        description='Process YouTube videos (via URL) or local .mp3 files: download, transcribe, and chat with AI.\n'
-                    'Input can be a YouTube URL or a path to a local .mp3 file. Only .mp3 is supported for local audio.'
+        prog='yt',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description='Transcribe YouTube videos and mp3 files to text on your computer, to give\n'
+                    'them to an AI, or chat about them with a local Ollama model.',
+        epilog='examples:\n'
+               '  yt                       transcribe the YouTube link copied in the browser\n'
+               '  yt <link or file.mp3>    transcribe this video or mp3 file\n'
+               '  yt -j <link>             also save the time of every passage (JSON)\n'
+               '  yt -p separate <link>    a playlist: every video in its own file\n'
+               '  yt -c <transcript.txt>   chat about a transcript with Ollama\n'
+               '  yt --doctor              check the installation\n'
+               '  yt --update              fix YouTube downloads that fail',
     )
-    parser.add_argument('-t', '--transcribe', help='Download and transcribe the YouTube video or local mp3 file', action='store_true')
+    parser.add_argument('-t', '--transcribe', action='store_true',
+                        help='Download and transcribe the YouTube video or local mp3 file '
+                             '(the default: can be left out)')
     parser.add_argument('-c', '--chat', help='Chat with AI based on the transcript.', action='store_true')
     parser.add_argument('-f', '--full', help='Download, transcribe, and chat with AI.', action='store_true')
     parser.add_argument('-m', '--model-select', help='Choose the Ollama model from the installed ones (default: the loaded model, or the only installed one)', action='store_true')
@@ -126,8 +139,7 @@ def main():
         sys.exit(doctor.run(BASE_DIR, DATA_DIR))
 
     if not (args.transcribe or args.chat or args.full):
-        parser.print_help()
-        sys.exit(1)
+        args.transcribe = True  # "yt" alone, or "yt <link>": transcribe
 
     # No URL given: take the YouTube URL from the clipboard, or ask for it
     if (args.transcribe or args.full) and not args.url_or_input:
@@ -478,21 +490,6 @@ def transcribe_playlist(steps, transcriber, downloader, playlist, mode, work_dir
         if write_clipboard(os.path.dirname(os.path.abspath(saved[0]))):
             ui.note("Directory path copied to the clipboard")
     return combined
-
-
-def yt_command():
-    """
-    The "yt" command of the installed program: without -t, -c or -f, it
-    transcribes (the YouTube link copied in the browser, or the one given), as
-    the "yt" alias of the README does. "yt2post" keeps the full behaviour.
-    """
-    options = set(sys.argv[1:])
-    modes = {'-t', '--transcribe', '-c', '--chat', '-f', '--full', '--update', '--doctor',
-             '-h', '--help'}
-    if not options & modes and not any(o.startswith('-') and not o.startswith('--')
-                                       and set(o[1:]) & set('tcfh') for o in options):
-        sys.argv.insert(1, '-t')
-    main()
 
 
 if __name__ == '__main__':
