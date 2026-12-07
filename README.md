@@ -27,8 +27,8 @@ powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/fde
 It installs, skipping what is already there:
 
 1. [uv](https://docs.astral.sh/uv/), which installs Python programs and Python itself;
-2. YouTube2Post with its own Python 3.14 and, if the computer has an NVIDIA card, the GPU
-   libraries (a few hundred MB more).
+2. YouTube2Post with its own Python 3.14 (about 150 MB to download) and, if the computer
+   has an NVIDIA card, its GPU library (NVIDIA's cuBLAS, about 630 MB more).
 
 You can read [install.ps1](install.ps1) first: it is short.
 
