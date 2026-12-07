@@ -16,14 +16,16 @@ jobs:
   tests:
     name: ${{ matrix.os }}, Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
-    # The newest Python is informative until every dependency publishes for it
-    # (3.15, November 2026: onnxruntime, used by faster-whisper, not yet)
+    # The newest Python is tested only on Mondays, as information, until every
+    # dependency publishes for it (3.15, December 2026: onnxruntime, used by
+    # faster-whisper, not yet). When it passes, add it to every run.
     continue-on-error: ${{ matrix.python == '3.15' }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python: ['3.11', '3.12', '3.14', '3.15']
+        python: ${{ fromJSON(github.event_name == 'schedule'
+          && '["3.11", "3.12", "3.14", "3.15"]' || '["3.11", "3.12", "3.14"]') }}
     env:
       NO_COLOR: '1'
       # YouTube often blocks the IP addresses of CI servers: the YouTube

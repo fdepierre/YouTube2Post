@@ -79,8 +79,9 @@ YouTube ones.
 
 `.github/workflows/tests.yml` runs on every push and every Monday:
 
-- **Tests**: Linux and Windows, Python 3.11, 3.12 and 3.14 (required) and 3.15 (for
-  information: it waits for onnxruntime, used by faster-whisper, November 2026);
+- **Tests**: Linux and Windows, Python 3.11, 3.12 and 3.14 (required); 3.15 on Mondays
+  only, for information: it waits for onnxruntime, used by faster-whisper (December
+  2026). When it passes, add it to every run;
 - **Install with uv**: what a user does on a new computer: `install.ps1` on Windows, uv on
   Linux, then `yt` on the test mp3 from another folder; the transcript must be in
   `Documents/YouTube2Post/work`;
