@@ -2,8 +2,8 @@
 
 Turn a YouTube video into text, on your computer, so you can give it to an AI.
 
-You copy the link of a video, you type `yt`, and a few minutes later the transcript is a text
-file, its path ready to paste. Give it to an AI (Claude, ChatGPT...) to summarise the video,
+You copy the link of a video, you type `yt` (no need to paste the link), and a few minutes
+later the transcript is a text file, its path ready to paste. Give it to an AI (Claude, ChatGPT...) to summarise the video,
 go further on a tutorial, check what was said, or keep up with videos you have no time to
 watch. Playlists, mp3 files, timestamped JSON and a local chat with Ollama are there too.
 
@@ -58,11 +58,17 @@ command that fixes it.
 
 1. In the browser, copy the link of the video: on its page, `Ctrl+L` then `Ctrl+C` (or the
    Share button > Copy, or right-click a thumbnail > *Copy link address*).
-2. In a terminal, from any folder, type `yt` and press Enter. Do not paste the link on its
-   own: the terminal would take it for a command (*"is not recognized as the name of a
-   cmdlet"*). `yt` reads it from the clipboard; `yt <link>` also works.
+2. In a terminal, from any folder, type only `yt` and press Enter. **No need to paste the
+   link:** `yt` reads it from the clipboard by itself.
+
+To give the link yourself, type it after `yt`: `yt https://youtu.be/...`. The link alone,
+without `yt` in front, is not a command: PowerShell answers *"is not recognized as the name
+of a cmdlet"*.
+
+What you type is the first line; the rest is the answer of `yt`:
 
 ```
+PS C:\Users\you> yt
 Using YouTube URL from clipboard: https://youtu.be/...
 
 [1/3] Loading the transcription model
