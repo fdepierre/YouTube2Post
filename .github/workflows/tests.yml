@@ -41,12 +41,6 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: FFmpeg (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-      - name: FFmpeg (Windows)
-        if: runner.os == 'Windows'
-        run: choco install ffmpeg -y --no-progress
       - name: Whisper models cache
         uses: actions/cache@v5
         with:
@@ -78,7 +72,6 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - uses: actions/cache@v5
         with:
           path: ~/.cache/huggingface
@@ -117,7 +110,7 @@ jobs:
           "$HOME/.local/bin/uv" tool install --python 3.14 "youtube2post @ file://$GITHUB_WORKSPACE"
       - name: yt --doctor
         run: yt --doctor
-        continue-on-error: true   # informative (e.g. FFmpeg is not installed on Linux)
+        continue-on-error: true   # informative: the transcription below decides
       - name: First transcription, from another folder
         shell: bash
         working-directory: ${{ runner.temp }}

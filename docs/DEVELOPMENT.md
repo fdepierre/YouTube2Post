@@ -5,14 +5,14 @@ use it, see the [README](../README.md).
 
 ## Run from a clone
 
-Python 3.11 or newer (yt-dlp requires it since October 2026), 3.14 recommended, and FFmpeg.
+Python 3.11 or newer (yt-dlp requires it since October 2026), 3.14 recommended. No FFmpeg
+program: the audio is downloaded as YouTube serves it and decoded by PyAV.
 
 ### Windows
 
 ```powershell
 winget install --id Git.Git -e
 winget install --id Python.Python.3.14 -e
-winget install --id Gyan.FFmpeg.Essentials -e
 winget install --id Ollama.Ollama -e        # only for the chat (-c, -f)
 ```
 

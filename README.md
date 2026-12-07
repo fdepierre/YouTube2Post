@@ -27,8 +27,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/fde
 It installs, skipping what is already there:
 
 1. [uv](https://docs.astral.sh/uv/), which installs Python programs and Python itself;
-2. FFmpeg, for the YouTube downloads;
-3. YouTube2Post with its own Python 3.14 and, if the computer has an NVIDIA card, the GPU
+2. YouTube2Post with its own Python 3.14 and, if the computer has an NVIDIA card, the GPU
    libraries (a few hundred MB more).
 
 You can read [install.ps1](install.ps1) first: it is short.
@@ -40,7 +39,6 @@ curl -LsSf https://astral.sh/uv/install.sh | sh     # then open a new terminal
 uv tool install --python 3.14 "youtube2post @ https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip"
 ```
 
-and FFmpeg from your package manager (`sudo apt install ffmpeg`, `brew install ffmpeg`).
 With an NVIDIA card on Linux or WSL, install `youtube2post[gpu]` instead of `youtube2post`.
 
 ### Check
@@ -60,7 +58,9 @@ command that fixes it.
 
 1. In the browser, copy the link of the video: on its page, `Ctrl+L` then `Ctrl+C` (or the
    Share button > Copy, or right-click a thumbnail > *Copy link address*).
-2. In a terminal, from any folder, type `yt`.
+2. In a terminal, from any folder, type `yt` and press Enter. Do not paste the link on its
+   own: the terminal would take it for a command (*"is not recognized as the name of a
+   cmdlet"*). `yt` reads it from the clipboard; `yt <link>` also works.
 
 ```
 Using YouTube URL from clipboard: https://youtu.be/...

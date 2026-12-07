@@ -4,10 +4,10 @@
 #
 # What it does, step by step (each one is skipped when already done):
 #   1. uv (https://docs.astral.sh/uv/), which installs Python programs and Python itself
-#   2. FFmpeg, with winget, for the YouTube downloads
-#   3. YouTube2Post, in its own environment with Python 3.14 (downloaded by uv), from the
+#   2. YouTube2Post, in its own environment with Python 3.14 (downloaded by uv), from the
 #      "stable" branch; with the NVIDIA libraries if the computer has an NVIDIA card
-# Nothing needs git or an existing Python. To update later: yt --update
+# Nothing needs git, an existing Python or FFmpeg (the audio is decoded by PyAV).
+# To update later: yt --update
 # To uninstall: uv tool uninstall youtube2post
 
 $ErrorActionPreference = 'Stop'
@@ -19,7 +19,7 @@ $source = if ($env:YT2POST_SOURCE) { $env:YT2POST_SOURCE } else {
 
 function Step($text) { Write-Host "`n$text" -ForegroundColor Cyan }
 
-Step '[1/3] uv'
+Step '[1/2] uv'
 if (Get-Command uv -ErrorAction SilentlyContinue) {
     Write-Host '  already installed'
 } else {
@@ -27,16 +27,7 @@ if (Get-Command uv -ErrorAction SilentlyContinue) {
     $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"  # for this window
 }
 
-Step '[2/3] FFmpeg (for YouTube downloads)'
-if (Get-Command ffmpeg -ErrorAction SilentlyContinue) {
-    Write-Host '  already installed'
-} elseif (Get-Command winget -ErrorAction SilentlyContinue) {
-    winget install --id Gyan.FFmpeg.Essentials -e --accept-source-agreements --accept-package-agreements
-} else {
-    Write-Host '  winget is missing: install FFmpeg from https://www.gyan.dev/ffmpeg/builds/' -ForegroundColor Yellow
-}
-
-Step '[3/3] YouTube2Post'
+Step '[2/2] YouTube2Post'
 $nvidia = Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -like '*NVIDIA*' }
 $package = if ($nvidia) { 'youtube2post[gpu]' } else { 'youtube2post' }
@@ -46,5 +37,8 @@ if ($LASTEXITCODE -ne 0) { throw "The installation of YouTube2Post failed (uv ex
 uv tool update-shell  # the "yt" command in every new terminal
 
 Write-Host "`nYouTube2Post is installed." -ForegroundColor Green
-Write-Host 'Open a NEW terminal, copy a YouTube link in the browser, then type:  yt'
+Write-Host 'Open a NEW terminal, then:'
+Write-Host '  1. in the browser, copy the link of a YouTube video'
+Write-Host '  2. in the terminal, type  yt  and press Enter (do not paste the link alone:'
+Write-Host '     the terminal would take it for a command; yt followed by the link also works)'
 Write-Host 'Transcripts go to the YouTube2Post folder in your Documents.'

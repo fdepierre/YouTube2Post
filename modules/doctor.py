@@ -10,7 +10,6 @@ others. Exit code 1 if a required part is missing.
 import json
 import os
 import platform
-import shutil
 import subprocess
 import sys
 import urllib.request
@@ -71,14 +70,6 @@ def _run_version(path):
         return ''
 
 
-def _ffmpeg_fix():
-    if os.name == 'nt':
-        return 'winget install --id Gyan.FFmpeg.Essentials -e   (then reopen the terminal)'
-    if sys.platform == 'darwin':
-        return 'brew install ffmpeg'
-    return 'sudo apt install ffmpeg   (or your distribution\'s package)'
-
-
 def check_python(r):
     r.section("Python")
     version = platform.python_version()
@@ -123,12 +114,6 @@ def check_youtube(r, base_dir):
         if 'deno' not in runtimes:
             r.warn("Deno not found: yt-dlp is tested with Deno first, other runtimes may fail",
                    f"{PIP} deno")
-
-    ffmpeg = shutil.which('ffmpeg')
-    if ffmpeg:
-        r.ok(f"{_run_version(ffmpeg).split(' Copyright')[0]} ({ffmpeg})")
-    else:
-        r.fail("FFmpeg is not on PATH: YouTube downloads will not start", _ffmpeg_fix())
 
     mode = updates.install_mode(base_dir)
     r.ok({'uv-tool': "Installed with uv: --update updates the program and yt-dlp",

@@ -32,8 +32,8 @@ class TestDownloadRetries(unittest.TestCase):
                 ydl.extract_info.side_effect = outcome
             return ydl
 
-        with patch.object(yd.shutil, 'which', side_effect=lambda exe: '/bin/' + exe
-                          if exe in ('ffmpeg', 'node') else None), \
+        with patch('shutil.which', side_effect=lambda exe: '/bin/' + exe
+                   if exe == 'node' else None), \
              patch.object(yd.yt_dlp, 'YoutubeDL', side_effect=make_ydl), \
              patch('builtins.print'), \
              patch.dict(os.environ, {'NO_COLOR': '1'}):
@@ -69,6 +69,24 @@ class TestDownloadRetries(unittest.TestCase):
         self.assertEqual(tried, ['default', 'default', 'web', 'android', 'tv'])
         self.assertIn('every YouTube client', str(result))
         self.assertIn('first error: unable to download video data: HTTP Error 403', str(result))
+
+
+class TestNoFFmpegProgram(unittest.TestCase):
+    """A new Windows install, 2026-12-07: "FFmpeg is not found in system PATH"
+    stopped "yt". The audio is downloaded as is and decoded by PyAV: no FFmpeg
+    program is needed, and yt-dlp must not ask for one."""
+
+    def test_downloader_starts_without_ffmpeg(self):
+        with patch('shutil.which', return_value=None):
+            downloader = yd.YouTubeDownloader(tmp_directory=tempfile.mkdtemp())
+        self.assertIsNotNone(downloader)
+
+    def test_every_attempt_downloads_one_stream_without_repair(self):
+        downloader = yd.YouTubeDownloader(tmp_directory=tempfile.mkdtemp())
+        for opts in downloader._download_attempts({'deno': {}}):
+            self.assertEqual(opts['fixup'], 'never')  # repairs need the FFmpeg program
+            self.assertNotIn('postprocessors', opts)  # conversions too
+            self.assertNotIn('+', opts['format'])     # merging streams too
 
 
 if __name__ == '__main__':
