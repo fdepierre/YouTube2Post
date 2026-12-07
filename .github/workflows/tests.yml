@@ -195,14 +195,14 @@ jobs:
       - name: yt --update (the published version's own)
         working-directory: ${{ runner.temp }}
         run: |
-          if yt --update; then exit 0; fi
-          # Up to 0.9.1, on Windows, uv cannot replace the running yt.exe (os error 32):
+          if yt -v --update; then exit 0; fi
+          # Up to 0.9.2, on Windows, uv cannot replace the running yt.exe (os error 32):
           # the program is updated but the update says it failed. What its users do:
           # "yt --update" again, now with the new version's code, which must succeed.
-          known=$(python -c "import sys; v = tuple(map(int, sys.argv[1].split('.'))); print(v <= (0, 9, 1))" "$PUBLISHED_VERSION")
+          known=$(python -c "import sys; v = tuple(map(int, sys.argv[1].split('.'))); print(v <= (0, 9, 2))" "$PUBLISHED_VERSION")
           if [ "$RUNNER_OS" = Windows ] && [ "$known" = True ]; then
-            echo "::warning::yt --update of $PUBLISHED_VERSION failed on Windows (running yt.exe locked, fixed in 0.9.2): second yt --update"
-            yt --update
+            echo "::warning::yt --update of $PUBLISHED_VERSION failed on Windows (running yt.exe locked, fixed in 0.9.3): second yt --update"
+            yt -v --update
           else
             exit 1
           fi
@@ -221,3 +221,18 @@ jobs:
           yt --help
           yt test_transcriber.mp3 | tee after.txt
           grep -q "Transcript saved to" after.txt
+      - name: The next version, with this commit's own yt --update
+        # This commit's --update, across a version change (uv then writes the launcher
+        # again): what its users will do when the next version is published.
+        working-directory: ${{ runner.temp }}
+        run: |
+          sed -i 's/^version = "\(.*\)"/version = "\1.post1"/' "$RUNNER_TEMP/published/pyproject.toml"
+          yt -v --update
+          tools=$(uv tool dir)
+          if command -v cygpath > /dev/null; then tools=$(cygpath -u "$tools"); fi
+          python="$tools/youtube2post/bin/python"
+          [ -x "$python" ] || python="$tools/youtube2post/Scripts/python.exe"
+          installed=$("$python" -I -c "import importlib.metadata as m; print(m.version('youtube2post'))")
+          echo "Installed: $installed"
+          case "$installed" in *.post1) ;; *) echo "::error::the next version was not installed"; exit 1;; esac
+          yt --help > /dev/null

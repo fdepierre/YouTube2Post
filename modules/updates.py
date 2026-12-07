@@ -190,7 +190,8 @@ def move_aside(paths):
     Rename each launcher to <name>.<n>.old, and return the (moved, original)
     pairs. Windows: the running yt.exe cannot be overwritten, so uv could not
     write the new one ("used by another process", os error 32), but a running
-    program can be renamed. A launcher that cannot be moved is left as it is.
+    program can usually be renamed. A launcher that cannot be moved is left
+    as it is (why: with -v); see launcher_only_failure for that case.
     """
     moved = []
     for path in paths:
@@ -201,9 +202,32 @@ def move_aside(paths):
         try:
             os.replace(path, aside)
             moved.append((aside, path))
-        except OSError:
-            pass
+        except OSError as e:
+            ui.detail(f"Launcher not moved aside ({path}): {e}")
     return moved
+
+
+def launcher_only_failure(output):
+    """
+    True if uv's output says that it updated the program and only failed to
+    copy a launcher in use (Windows, os error 32). The launcher kept starts the
+    tool's Python with the same command, so it runs the new version: the update
+    is done. Seen on GitHub, Windows, 0.9.2 to 0.9.3, with the launcher not
+    renamed: "Failed to install entrypoint ... used by another process".
+    """
+    return ('Failed to install entrypoint' in output and 'os error 32' in output
+            and 'Updated youtube2post' in output)
+
+
+def _call(command):
+    """Run command, showing its output as it comes; return (exit code, its stderr)."""
+    process = subprocess.Popen(command, stderr=subprocess.PIPE, text=True,
+                               encoding='utf-8', errors='replace')
+    lines = []
+    for line in process.stderr:
+        sys.stderr.write(line)
+        lines.append(line)
+    return process.wait(), ''.join(lines)
 
 
 def restore(moved):
@@ -249,8 +273,12 @@ def update(base_dir, pre=False):
         paths = launchers(command[0])
         remove_old(paths)
         moved = move_aside(paths)
-    code = subprocess.call(command)
+    code, output = _call(command)
     restore(moved)
+    if code and mode == 'uv-tool' and os.name == 'nt' and launcher_only_failure(output):
+        ui.note("Windows kept the running yt launcher, which starts the new version: "
+                "nothing more to do.")
+        code = 0
     if code:
         ui.error(f"✖ The update failed (exit code {code}).")
         return code

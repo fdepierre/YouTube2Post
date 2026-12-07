@@ -163,8 +163,11 @@ and a few people should have used the `stable` version for some weeks.
 - **Updates** (`modules/updates.py`): at most one PyPI request a day for yt-dlp's latest
   version (kept in `tmp/`), the version's age without network (warning after 30 days),
   `--update` with pip in the running Python, or with uv when installed with uv. On Windows,
-  the running `yt.exe` cannot be overwritten but can be renamed: `--update` moves it to
-  `yt.exe.<n>.old` before calling uv (put back if uv fails, deleted at the next update).
+  the running `yt.exe` cannot be overwritten: `--update` tries to move it to
+  `yt.exe.<n>.old` before calling uv (put back if uv fails, deleted at the next update;
+  why it could not be moved: with `-v`). If uv updated the program and only failed to
+  copy the launcher in use (os error 32), the update is done: the launcher kept starts
+  the tool's Python with the same command, so the new version.
 - **Transcription:** the language given by YouTube for the audio track is used (Whisper's own
   detection only listens to the beginning); batched transcription with voice detection.
 - **Chat:** the whole transcript is sent; the context size (`num_ctx`) is computed from it;

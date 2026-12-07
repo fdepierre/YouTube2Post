@@ -153,8 +153,8 @@ version comes out about once a month.
 - If a download fails because of a YouTube change, `yt` offers to update at once.
 - `yt --update` updates YouTube2Post and yt-dlp, to the tested version. If YouTube still
   fails, `yt --update --pre` takes yt-dlp's development version.
-  On Windows, from version 0.9.1, the first update can end with *"used by another
-  process"*: YouTube2Post is updated all the same; run `yt --update` once more.
+  On Windows, from version 0.9.1 or 0.9.2, the first update can end with *"used by
+  another process"*: YouTube2Post is updated all the same; run `yt --update` once more.
 - `yt --doctor` shows what is installed and what to fix.
 
 To remove YouTube2Post: `uv tool uninstall youtube2post` (your transcripts stay in Documents).
