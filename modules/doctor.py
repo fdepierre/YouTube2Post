@@ -144,7 +144,7 @@ def check_transcription(r):
         if missing:
             r.warn(f"{gpus} NVIDIA GPU(s), but {', '.join(missing)} missing: transcription "
                    "on the CPU (slower)",
-                   f'{PIP} nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"')
+                   f'{PIP} nvidia-cublas-cu12')
         else:
             r.ok(f"{gpus} NVIDIA GPU(s), CUDA libraries "
                  + ", ".join(f"{p} {v}" for p, v in cuda.items()))

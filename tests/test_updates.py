@@ -133,7 +133,7 @@ class TestUpdateCommand(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, \
              patch.object(updates, 'installed_version', return_value='2026.10.26'), \
              patch.object(updates, '_version_now', return_value='2026.11.23'), \
-             patch('subprocess.call', return_value=0) as call, \
+             patch.object(updates, '_call', return_value=(0, '')) as call, \
              patch('builtins.print'), patch.object(updates.ui, 'success') as success:
             self.assertEqual(updates.update(d), 0)
         call.assert_called_once()
@@ -141,7 +141,7 @@ class TestUpdateCommand(unittest.TestCase):
 
     def test_failed_update(self):
         with tempfile.TemporaryDirectory() as d, \
-             patch('subprocess.call', return_value=1), patch('builtins.print'), \
+             patch.object(updates, '_call', return_value=(1, 'error')), patch('builtins.print'), \
              patch.object(updates.ui, 'error') as error:
             self.assertEqual(updates.update(d), 1)
         error.assert_called_once()
@@ -192,7 +192,7 @@ class TestRunningLauncher(unittest.TestCase):
             calls.append(os.path.exists(self.yt))   # what uv sees
             with open(self.yt, 'w') as f:
                 f.write('new')
-            return 0
+            return 0, ''
 
         with patch.object(updates.os, 'name', 'nt'), \
              patch.object(updates, 'install_mode', return_value='uv-tool'), \
@@ -200,13 +200,55 @@ class TestRunningLauncher(unittest.TestCase):
              patch.object(updates, 'launchers', return_value=[self.yt]), \
              patch.object(updates, 'installed_version', return_value='2026.12.6'), \
              patch.object(updates, '_version_now', return_value='2026.12.6'), \
-             patch('subprocess.call', side_effect=uv), \
+             patch.object(updates, '_call', side_effect=uv), \
              patch('builtins.print'), patch.object(updates.ui, 'success'), \
              patch.object(updates.ui, 'note'):
             self.assertEqual(updates.update(self._dir.name), 0)
         self.assertEqual(calls, [False])            # the launcher was out of the way
         with open(self.yt) as f:
             self.assertEqual(f.read(), 'new')
+
+    def _windows_update(self, code, output):
+        with patch.object(updates.os, 'name', 'nt'), \
+             patch.object(updates, 'install_mode', return_value='uv-tool'), \
+             patch.object(updates, 'update_command', return_value=['uv', 'tool', 'upgrade']), \
+             patch.object(updates, 'launchers', return_value=[]), \
+             patch.object(updates, 'installed_version', return_value='2026.12.6'), \
+             patch.object(updates, '_version_now', return_value='2026.12.6'), \
+             patch.object(updates, '_call', return_value=(code, output)), \
+             patch('builtins.print'), patch.object(updates.ui, 'success'), \
+             patch.object(updates.ui, 'note') as note, patch.object(updates.ui, 'error') as error:
+            return updates.update(self._dir.name), note, error
+
+    def test_launcher_in_use_but_program_updated(self):
+        # GitHub, Windows, 0.9.2 to 0.9.3: the launcher could not be moved aside
+        output = ("Updated youtube2post v0.9.2 -> v0.9.3\n"
+                  "error: Failed to upgrade youtube2post\n"
+                  "  cause: Failed to install entrypoint\n"
+                  "  cause: failed to copy file from ...\\Scripts\\yt.exe to ...\\bin\\yt.exe: "
+                  "The process cannot access the file because it is being used by another "
+                  "process. (os error 32)\n")
+        code, note, error = self._windows_update(2, output)
+        self.assertEqual(code, 0)
+        error.assert_not_called()
+        self.assertIn('starts the new version', note.call_args_list[0].args[0])
+
+    def test_other_failures_stay_failures(self):
+        code, _, error = self._windows_update(2, "error: Failed to fetch: https://github.com/...\n")
+        self.assertEqual(code, 2)
+        error.assert_called_once()
+        # Not updated: the launcher error alone is not enough
+        code, _, _ = self._windows_update(
+            2, "error: Failed to install entrypoint\n  cause: (os error 32)\n")
+        self.assertEqual(code, 2)
+
+    def test_call_shows_and_returns_the_output(self):
+        program = "import sys; sys.stderr.write('Updated youtube2post v1 -> v2\\n'); sys.exit(3)"
+        with patch('sys.stderr') as stderr:
+            code, output = updates._call([sys.executable, '-c', program])
+        self.assertEqual(code, 3)
+        self.assertEqual(output, 'Updated youtube2post v1 -> v2\n')
+        stderr.write.assert_called_with('Updated youtube2post v1 -> v2\n')
 
     def test_launchers_of_the_package(self):
         bin_dir = self._dir.name

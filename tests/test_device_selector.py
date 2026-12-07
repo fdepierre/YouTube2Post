@@ -1,3 +1,4 @@
+import glob
 import os
 import tempfile
 import unittest
@@ -65,7 +66,7 @@ class TestDeviceSelector(unittest.TestCase):
         with patch.object(ds, "gpu_test", return_value=(False, "x")), patch("builtins.print"):
             ds.select_device()
         installed = dict(ds._fingerprint())
-        installed["cuda_libraries"] = {"nvidia-cublas-cu12": "12.9", "nvidia-cudnn-cu12": "9.28"}
+        installed["cuda_libraries"] = {"nvidia-cublas-cu12": "12.9"}
         with patch.object(ds, "_fingerprint", return_value=installed), \
              patch.object(ds, "gpu_test", return_value=(True, "")) as probe, patch("builtins.print"):
             self.assertEqual(ds.select_device(), ds.CUDA)
@@ -104,6 +105,31 @@ class TestLinuxCudaPreload(unittest.TestCase):
     def test_nothing_installed(self):
         with tempfile.TemporaryDirectory() as site, patch.object(ds, '_site_packages', return_value=[site]):
             self.assertEqual(ds._preload_linux_cuda_libraries(), 0)
+
+
+class TestCudaLibrariesNeeded(unittest.TestCase):
+    """The [gpu] option installs cuBLAS only (CUDA_LIBRARY_PACKAGES): CTranslate2
+    >= 4.6.3 no longer uses cuDNN (700 MB). If a new CTranslate2 used it again,
+    the GPU would fail without it: this reads the installed library."""
+
+    def test_ctranslate2_does_not_use_cudnn(self):
+        import importlib.util
+        spec = importlib.util.find_spec("ctranslate2")
+        root = os.path.dirname(spec.origin)
+        libraries = (glob.glob(os.path.join(root, "*.dll"))
+                     + glob.glob(os.path.join(root + ".libs", "libctranslate2*"))
+                     + glob.glob(os.path.join(root, "*.dylib")))
+        main = [p for p in libraries if "ctranslate2" in os.path.basename(p).lower()]
+        if not main:
+            self.skipTest(f"CTranslate2's library not found in {root}")
+        for path in main:
+            with open(path, "rb") as f:
+                self.assertNotIn(b"cudnn", f.read().lower(),
+                                 f"{os.path.basename(path)} uses cuDNN: add nvidia-cudnn-cu12 "
+                                 "to the [gpu] option and CUDA_LIBRARY_PACKAGES")
+
+    def test_gpu_option_is_cublas_only(self):
+        self.assertEqual(ds.CUDA_LIBRARY_PACKAGES, ("nvidia-cublas-cu12",))
 
 
 if __name__ == '__main__':

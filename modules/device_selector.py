@@ -6,7 +6,7 @@ Chooses the device (CPU or CUDA GPU) used by Faster Whisper.
 CPU always works, so it is the safe default. On the first run on a given
 machine/environment, a short GPU test is performed: a tiny Whisper model is
 loaded on CUDA and transcribes one second of silence. The test runs in a
-separate process so that a broken CUDA install (missing cuBLAS/cuDNN, driver
+separate process so that a broken CUDA install (missing cuBLAS, driver
 mismatch, crash) can never take the main program down.
 
 The result is cached in ~/.cache/yt2post/device.json and reused on later runs.
@@ -15,10 +15,10 @@ automatically if either changes. Delete the cache file to force a new test.
 
 Set the environment variable YT2POST_DEVICE=cpu (or cuda) to skip detection.
 
-The CUDA libraries faster-whisper needs (cuBLAS, cuDNN) can be installed with
-pip (nvidia-cublas-cu12, nvidia-cudnn-cu12). They are not found by default
+The only CUDA library CTranslate2 (>= 4.6.3) loads is cuBLAS, installed with
+pip (nvidia-cublas-cu12); cuDNN is no longer used. It is not found by default
 (Windows: not on PATH; Linux: not on LD_LIBRARY_PATH): add_cuda_library_dirs()
-makes them findable.
+makes it findable.
 """
 
 import glob
@@ -31,7 +31,7 @@ import sys
 from . import ui
 
 # pip packages providing the CUDA libraries used by faster-whisper
-CUDA_LIBRARY_PACKAGES = ("nvidia-cublas-cu12", "nvidia-cudnn-cu12")
+CUDA_LIBRARY_PACKAGES = ("nvidia-cublas-cu12",)
 
 
 def _site_packages():
@@ -48,12 +48,12 @@ def _site_packages():
 
 
 # Linux directories of the pip packages above, under site-packages
-_LINUX_CUDA_LIBRARY_DIRS = (("nvidia", "cublas", "lib"), ("nvidia", "cudnn", "lib"))
+_LINUX_CUDA_LIBRARY_DIRS = (("nvidia", "cublas", "lib"),)
 
 
 def _preload_linux_cuda_libraries():
     """
-    Load the cuBLAS and cuDNN libraries installed by pip, so that CTranslate2
+    Load the cuBLAS libraries installed by pip, so that CTranslate2
     finds them without LD_LIBRARY_PATH (it opens them by name, and a library
     already loaded is reused). Without this, the GPU fails only when the
     transcription starts, with "libcublas.so.12 is not found".
@@ -100,7 +100,7 @@ def add_cuda_library_dirs():
                 os.add_dll_directory(dll_dir)
             except OSError:
                 continue
-            # cuDNN loads its sub-libraries itself, through PATH
+            # cublas64_12.dll loads cublasLt64_12.dll itself, through PATH
             if dll_dir not in os.environ.get("PATH", ""):
                 os.environ["PATH"] = dll_dir + os.pathsep + os.environ.get("PATH", "")
 

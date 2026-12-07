@@ -41,8 +41,10 @@ code is used at the next run. Run from a clone, `yt` keeps `config.json`, `tmp/`
 in the clone (because `config.json` is there), not in `Documents/YouTube2Post`.
 `python yt2post.py ...` works the same, with `pip install -r requirements.txt`.
 
-With an NVIDIA card, add the CUDA 12 libraries of CTranslate2 (about 1 GB):
-`pip install -e ".[chat,gpu,test]"`, or `pip install nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"`.
+With an NVIDIA card (Windows or Linux on x86-64), add cuBLAS for CUDA 12, the only CUDA
+library CTranslate2 loads (about 630 MB with the NVRTC it requires): `pip install -e ".[chat,gpu,test]"`, or
+`pip install nvidia-cublas-cu12`. cuDNN is not needed since CTranslate2 4.6.3 (its
+convolutions in pure CUDA), and CTranslate2 runs on the CPU on Linux ARM and macOS.
 The program finds them in site-packages (no PATH or `LD_LIBRARY_PATH` to set) and tests the
 GPU again at the next run (result in `~/.cache/yt2post/device.json`, per Python environment;
 delete it to test again).
@@ -140,7 +142,9 @@ and a few people should have used the `stable` version for some weeks.
   faster-whisper (1.2.x) and CTranslate2 (4.x) are bounded and raised after the tests. The
   audio is decoded by the program with PyAV (`transcriber.load_audio`), so any PyAV version
   works (faster-whisper 1.2.1 fails with PyAV 19 on its own).
-- **CUDA:** CTranslate2 uses CUDA 12 and cuDNN 9 (`nvidia-*-cu12`, `nvidia-cudnn-cu12==9.*`).
+- **CUDA:** CTranslate2 (>= 4.6.3) loads only cuBLAS for CUDA 12 (`nvidia-cublas-cu12`);
+  the CUDA runtime is inside its wheel, cuDNN is not used. Check again when raising its
+  bound: `grep -a -c -i cudnn` on its library in the wheel must stay 0.
   When it moves to CUDA 13, change `CUDA_LIBRARY_PACKAGES` in `device_selector.py` and the
   `[gpu]` option.
 - **Line endings:** `.gitattributes` keeps LF everywhere, for the same files under Windows
@@ -159,8 +163,11 @@ and a few people should have used the `stable` version for some weeks.
 - **Updates** (`modules/updates.py`): at most one PyPI request a day for yt-dlp's latest
   version (kept in `tmp/`), the version's age without network (warning after 30 days),
   `--update` with pip in the running Python, or with uv when installed with uv. On Windows,
-  the running `yt.exe` cannot be overwritten but can be renamed: `--update` moves it to
-  `yt.exe.<n>.old` before calling uv (put back if uv fails, deleted at the next update).
+  the running `yt.exe` cannot be overwritten: `--update` tries to move it to
+  `yt.exe.<n>.old` before calling uv (put back if uv fails, deleted at the next update;
+  why it could not be moved: with `-v`). If uv updated the program and only failed to
+  copy the launcher in use (os error 32), the update is done: the launcher kept starts
+  the tool's Python with the same command, so the new version.
 - **Transcription:** the language given by YouTube for the audio track is used (Whisper's own
   detection only listens to the beginning); batched transcription with voice detection.
 - **Chat:** the whole transcript is sent; the context size (`num_ctx`) is computed from it;
