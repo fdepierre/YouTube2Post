@@ -54,12 +54,13 @@ command that fixes it.
 
 ## Use
 
-### Transcribe a video: copy the link, type `yt`
+### To transcribe a video: copy the link from YouTube, go to your terminal and type `yt`
 
-1. In the browser, copy the link of the video: on its page, `Ctrl+L` then `Ctrl+C` (or the
-   Share button > Copy, or right-click a thumbnail > *Copy link address*).
-2. In a terminal, from any folder, type only `yt` and press Enter. **No need to paste the
-   link:** `yt` reads it from the clipboard by itself.
+1. **Copy the link from YouTube.** In the browser, on the page of the video: `Ctrl+L` then
+   `Ctrl+C` (or the Share button > Copy, or right-click a thumbnail > *Copy link address*).
+2. **Go to your terminal** (PowerShell on Windows), in any folder.
+3. **Type `yt`** and press Enter. **No need to paste the link:** `yt` reads it from the
+   clipboard by itself.
 
 To give the link yourself, type it after `yt`: `yt https://youtu.be/...`. The link alone,
 without `yt` in front, is not a command: PowerShell answers *"is not recognized as the name
