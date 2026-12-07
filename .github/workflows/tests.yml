@@ -162,6 +162,7 @@ jobs:
             git show "$commit:pyproject.toml" > "$RUNNER_TEMP/launchers/$commit.toml"
           done
           url=$(python -c "import pathlib, sys; print(pathlib.Path(sys.argv[1]).resolve().as_uri())" "$published")
+          echo "PUBLISHED_VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' "$published/pyproject.toml")" >> "$GITHUB_ENV"
           echo "YT2POST_SOURCE=$url" >> "$GITHUB_ENV"
           if git diff --quiet origin/stable HEAD -- yt2post.py modules pyproject.toml; then
             echo "PROGRAM_CHANGED=" >> "$GITHUB_ENV"
@@ -193,7 +194,18 @@ jobs:
           git archive HEAD | (cd "$published" && tar -x)
       - name: yt --update (the published version's own)
         working-directory: ${{ runner.temp }}
-        run: yt --update
+        run: |
+          if yt --update; then exit 0; fi
+          # Up to 0.9.1, on Windows, uv cannot replace the running yt.exe (os error 32):
+          # the program is updated but the update says it failed. What its users do:
+          # "yt --update" again, now with the new version's code, which must succeed.
+          known=$(python -c "import sys; v = tuple(map(int, sys.argv[1].split('.'))); print(v <= (0, 9, 1))" "$PUBLISHED_VERSION")
+          if [ "$RUNNER_OS" = Windows ] && [ "$known" = True ]; then
+            echo "::warning::yt --update of $PUBLISHED_VERSION failed on Windows (running yt.exe locked, fixed in 0.9.2): second yt --update"
+            yt --update
+          else
+            exit 1
+          fi
       - name: Check the update (code replaced, every published launcher, version)
         working-directory: ${{ runner.temp }}
         run: |
