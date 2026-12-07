@@ -18,7 +18,7 @@ To work on the program itself (clone, tests, publishing), see
 
 ### Windows
 
-In **PowerShell** (no administrator, no Python or git needed):
+In a **PowerShell terminal** (no administrator, no Python or git needed):
 
 ```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/fdepierre/YouTube2Post/stable/install.ps1 | iex"
