@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "youtube2post"
-version = "0.9.1"
+version = "0.9.2"
 description = "Transcribe YouTube videos and mp3 files to text with Whisper, on your computer, to give them to an AI"
 readme = "README.md"
 license = "Apache-2.0"

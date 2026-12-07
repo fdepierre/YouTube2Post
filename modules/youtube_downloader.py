@@ -7,7 +7,6 @@ The module includes error handling for missing dependencies and download failure
 """
 
 import os
-import shutil
 
 from . import ui
 from .progress import Spinner
@@ -150,28 +149,20 @@ class YouTubeDownloader:
     def __init__(self, tmp_directory='tmp', verbose=False):
         """
         Initialize the YouTubeDownloader with a temporary directory.
-        
+
+        No FFmpeg program is needed: the audio is downloaded as YouTube serves
+        it (one audio stream, nothing to convert or merge) and decoded by PyAV,
+        whose wheels include FFmpeg's libraries (transcriber.load_audio).
+
         Args:
             tmp_directory (str): Path to temporary directory for downloads
             verbose (bool): Also show yt-dlp's log, as detail lines
-            
-        Raises:
-            RuntimeError: If FFmpeg is not found in system PATH
         """
         self.tmp_directory = tmp_directory
         self.verbose = verbose
         self.info = None  # metadata of the last downloaded video
         self.challenge_failed = False  # for the last download: see _DownloadDisplay
         os.makedirs(self.tmp_directory, exist_ok=True)
-        
-        # Verify FFmpeg installation
-        if not shutil.which('ffmpeg'):
-            raise RuntimeError(
-                "FFmpeg is not found in system PATH. Please install FFmpeg:\n"
-                "1. Download from https://ffmpeg.org/download.html\n"
-                "2. Extract the files\n"
-                "3. Add the bin folder to your system's PATH environment variable"
-            )
 
     def _detect_js_runtimes(self):
         """Return yt-dlp js_runtimes: every supported runtime on PATH, and the
@@ -194,6 +185,10 @@ class YouTubeDownloader:
                 '/bestaudio/best'
             ),
             'outtmpl': f'{self.tmp_directory}/%(title)s.%(ext)s',
+            # No container repair after the download: yt-dlp would need the
+            # FFmpeg program for it (e.g. "m4a_dash" files), and warn without
+            # it. PyAV reads these files as they are.
+            'fixup': 'never',
             'writeinfojson': True,
             # A video link that is also in a playlist ('watch?v=...&list=...')
             # downloads that video only: playlists are read by playlist_info()

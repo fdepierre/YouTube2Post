@@ -6,7 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from modules import updates
 
@@ -145,6 +145,78 @@ class TestUpdateCommand(unittest.TestCase):
              patch.object(updates.ui, 'error') as error:
             self.assertEqual(updates.update(d), 1)
         error.assert_called_once()
+
+
+class TestRunningLauncher(unittest.TestCase):
+    """Windows, 7 December 2026 (GitHub "Update" job, 0.9.1 to 0.9.2): uv could
+    not write the new yt.exe while yt.exe was running "yt --update" ("used by
+    another process", os error 32). The running launcher is renamed first."""
+
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self.yt = os.path.join(self._dir.name, 'yt.exe')
+        with open(self.yt, 'w') as f:
+            f.write('old')
+
+    def test_moved_aside_then_new_launcher_written(self):
+        moved = updates.move_aside([self.yt])
+        self.assertFalse(os.path.exists(self.yt))  # uv can write it
+        with open(self.yt, 'w') as f:
+            f.write('new')                          # what uv does
+        updates.restore(moved)
+        with open(self.yt) as f:
+            self.assertEqual(f.read(), 'new')       # the new one is kept
+
+    def test_put_back_when_uv_did_not_write_it(self):
+        updates.restore(updates.move_aside([self.yt]))
+        with open(self.yt) as f:
+            self.assertEqual(f.read(), 'old')
+        self.assertEqual(os.listdir(self._dir.name), ['yt.exe'])
+
+    def test_two_updates_in_a_row_and_cleanup(self):
+        updates.move_aside([self.yt])
+        open(self.yt, 'w').close()
+        updates.move_aside([self.yt])               # .0.old still there (running)
+        self.assertEqual(sorted(os.listdir(self._dir.name)), ['yt.exe.0.old', 'yt.exe.1.old'])
+        open(self.yt, 'w').close()
+        other = os.path.join(self._dir.name, 'yt2.exe.0.old')
+        open(other, 'w').close()
+        updates.remove_old([self.yt])
+        self.assertEqual(sorted(os.listdir(self._dir.name)), ['yt.exe', 'yt2.exe.0.old'])
+
+    def test_update_on_windows_moves_the_launchers(self):
+        calls = []
+
+        def uv(command):
+            calls.append(os.path.exists(self.yt))   # what uv sees
+            with open(self.yt, 'w') as f:
+                f.write('new')
+            return 0
+
+        with patch.object(updates.os, 'name', 'nt'), \
+             patch.object(updates, 'install_mode', return_value='uv-tool'), \
+             patch.object(updates, 'update_command', return_value=['uv', 'tool', 'upgrade']), \
+             patch.object(updates, 'launchers', return_value=[self.yt]), \
+             patch.object(updates, 'installed_version', return_value='2026.12.6'), \
+             patch.object(updates, '_version_now', return_value='2026.12.6'), \
+             patch('subprocess.call', side_effect=uv), \
+             patch('builtins.print'), patch.object(updates.ui, 'success'), \
+             patch.object(updates.ui, 'note'):
+            self.assertEqual(updates.update(self._dir.name), 0)
+        self.assertEqual(calls, [False])            # the launcher was out of the way
+        with open(self.yt) as f:
+            self.assertEqual(f.read(), 'new')
+
+    def test_launchers_of_the_package(self):
+        bin_dir = self._dir.name
+        dist = MagicMock()
+        dist.entry_points = [MagicMock(group='console_scripts'), MagicMock(group='other')]
+        dist.entry_points[0].name = 'yt'
+        with patch.object(updates.metadata, 'distribution', return_value=dist), \
+             patch.object(updates.os, 'name', 'nt'), \
+             patch('subprocess.run', return_value=MagicMock(stdout=bin_dir + '\n')):
+            self.assertEqual(updates.launchers('uv'), [self.yt])
 
 
 if __name__ == '__main__':

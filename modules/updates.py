@@ -162,6 +162,76 @@ def _version_now():
         return None
 
 
+def launchers(uv, package='youtube2post'):
+    """
+    The program's launchers written by uv (e.g. ~/.local/bin/yt.exe), the ones
+    that exist: one per command of the package.
+    """
+    try:
+        names = [ep.name for ep in metadata.distribution(package).entry_points
+                 if ep.group == 'console_scripts']
+        result = subprocess.run([uv, 'tool', 'dir', '--bin'], capture_output=True, text=True,
+                                timeout=30)
+        bin_dir = result.stdout.strip()
+    except (metadata.PackageNotFoundError, OSError, subprocess.SubprocessError):
+        return []
+    if not bin_dir:
+        return []
+    suffix = '.exe' if os.name == 'nt' else ''
+    paths = [os.path.join(bin_dir, name + suffix) for name in names]
+    return [p for p in paths if os.path.isfile(p)]
+
+
+OLD_SUFFIX = '.old'
+
+
+def move_aside(paths):
+    """
+    Rename each launcher to <name>.<n>.old, and return the (moved, original)
+    pairs. Windows: the running yt.exe cannot be overwritten, so uv could not
+    write the new one ("used by another process", os error 32), but a running
+    program can be renamed. A launcher that cannot be moved is left as it is.
+    """
+    moved = []
+    for path in paths:
+        for n in range(100):
+            aside = f"{path}.{n}{OLD_SUFFIX}"
+            if not os.path.exists(aside):
+                break
+        try:
+            os.replace(path, aside)
+            moved.append((aside, path))
+        except OSError:
+            pass
+    return moved
+
+
+def restore(moved):
+    """Put back the launchers that uv did not write again (after a failure)."""
+    for aside, path in moved:
+        if not os.path.exists(path):
+            try:
+                os.replace(aside, path)
+            except OSError:
+                pass
+
+
+def remove_old(paths):
+    """Delete the launchers moved aside by earlier updates (those no longer running)."""
+    for path in paths:
+        directory, name = os.path.split(path)
+        try:
+            entries = os.listdir(directory)
+        except OSError:
+            continue
+        for entry in entries:
+            if entry.startswith(name + '.') and entry.endswith(OLD_SUFFIX):
+                try:
+                    os.remove(os.path.join(directory, entry))
+                except OSError:
+                    pass  # still running: deleted at the next update
+
+
 def update(base_dir, pre=False):
     """Update yt-dlp in the Python running the program; return the exit code."""
     mode = install_mode(base_dir)
@@ -174,7 +244,13 @@ def update(base_dir, pre=False):
     print(f"Updating yt-dlp{' (development version)' if pre else ''} "
           f"(installed: {before or 'none'})")
     ui.detail('Running: ' + ' '.join(command))
+    moved = []
+    if mode == 'uv-tool' and os.name == 'nt':
+        paths = launchers(command[0])
+        remove_old(paths)
+        moved = move_aside(paths)
     code = subprocess.call(command)
+    restore(moved)
     if code:
         ui.error(f"✖ The update failed (exit code {code}).")
         return code

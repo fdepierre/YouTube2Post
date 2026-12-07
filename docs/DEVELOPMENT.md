@@ -5,14 +5,14 @@ use it, see the [README](../README.md).
 
 ## Run from a clone
 
-Python 3.11 or newer (yt-dlp requires it since October 2026), 3.14 recommended, and FFmpeg.
+Python 3.11 or newer (yt-dlp requires it since October 2026), 3.14 recommended. No FFmpeg
+program: the audio is downloaded as YouTube serves it and decoded by PyAV.
 
 ### Windows
 
 ```powershell
 winget install --id Git.Git -e
 winget install --id Python.Python.3.14 -e
-winget install --id Gyan.FFmpeg.Essentials -e
 winget install --id Ollama.Ollama -e        # only for the chat (-c, -f)
 ```
 
@@ -158,7 +158,9 @@ and a few people should have used the `stable` version for some weeks.
   challenge failure is shown in one line, with the update hint.
 - **Updates** (`modules/updates.py`): at most one PyPI request a day for yt-dlp's latest
   version (kept in `tmp/`), the version's age without network (warning after 30 days),
-  `--update` with pip in the running Python, or with uv when installed with uv.
+  `--update` with pip in the running Python, or with uv when installed with uv. On Windows,
+  the running `yt.exe` cannot be overwritten but can be renamed: `--update` moves it to
+  `yt.exe.<n>.old` before calling uv (put back if uv fails, deleted at the next update).
 - **Transcription:** the language given by YouTube for the audio track is used (Whisper's own
   detection only listens to the beginning); batched transcription with voice detection.
 - **Chat:** the whole transcript is sent; the context size (`num_ctx`) is computed from it;
