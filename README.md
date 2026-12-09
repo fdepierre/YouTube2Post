@@ -150,14 +150,14 @@ to find each claim of a video back at its time. The format is described in
 
 ### Chat with a local AI (optional)
 
-`yt -c <transcript.txt>` asks questions about a transcript to a model running on your
-computer with [Ollama](https://ollama.com); `yt -f <link>` transcribes, then starts the chat.
-Type `exit` to end it. This needs:
+Installed with the `[chat]` extra, which includes [Ollama](https://ollama.com),
+YouTube2Post allows you to chat on a transcript with a local AI model:
+* `yt -c <transcript.txt>` to chat on an existing transcript.
+* `yt -f <link>` to transcribe a video, then start the chat.
+* Type `exit` at the chat prompt to end it.
 
-1. Ollama ([download](https://ollama.com/download)) and a model: `ollama pull qwen3.5:4b`;
-2. YouTube2Post with its chat option: the install command with `youtube2post[chat]`
-   instead of `youtube2post` (`youtube2post[chat,gpu]` with an NVIDIA card), then
-   `uv tool install --force ...`.
+The feature requires Ollama ([download](https://ollama.com/download)) 
+and a model, e.g.: `ollama pull qwen3.5:4b`;
 
 The model is chosen automatically (the one loaded, or the only one installed); `-m` lets you
 choose. Pick a model that fits in your graphics card's memory: on 6 GB, `qwen3.5:4b` runs
@@ -166,7 +166,7 @@ fully on the GPU, larger ones answer several times slower.
 ## Keep it working
 
 YouTube changes often, and the tool that downloads its videos, yt-dlp, must follow: a new
-version comes out about once a month.exitt
+version comes out about once a month.
 
 - Once a day at most, `yt` checks whether a newer yt-dlp is out and says so in one line.
 - If a download fails because of a YouTube change, `yt` offers to update at once.
