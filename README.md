@@ -7,7 +7,7 @@ later the transcript is a text file, its path ready to paste. Give it to an AI (
 go further on a tutorial, check what was said, or keep up with videos you have no time to
 watch. Playlists, mp3 files, timestamped JSON and a local chat with Ollama are there too.
 
-- **Private:** the audio is transcribed on your computer ([Whisper](https://github.com/openai/whisper)).
+- **Private:** the audio is transcribed on your computer.
 - **Fast:** with an NVIDIA graphics card, about one minute for half an hour of video.
 - **Simple:** one command to install, one command to use, one to keep it working.
 
@@ -15,6 +15,12 @@ To work on the program itself (clone, tests, publishing), see
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Install
+### Main dependencies
+
+* YouTube2Post is written in Python. The installation process will install
+  [`uv`](https://docs.astral.sh/uv/), an extremely fast Python package and project
+  manager, written in Rust.
+* YouTube2Post transcribes audio using [Whisper](https://github.com/openai/whisper).
 
 ### Windows
 
