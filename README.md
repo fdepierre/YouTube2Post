@@ -34,12 +34,24 @@ You can read [install.ps1](install.ps1) first: it is short.
 
 ### Linux, macOS, WSL
 
+1. Install `uv`
 ```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh     # then open a new terminal
-uv tool install --python 3.14 "youtube2post @ https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip"
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
-
-With an NVIDIA card on Linux or WSL, install `youtube2post[gpu]` instead of `youtube2post`.
+2. Install YouTube2Post
+* With an NVIDIA card on Linux or WSL:
+  ```bash
+  uv tool install --python 3.14 "youtube2post[gpu] @ https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip"
+  ```
+* Otherwise:
+  ```bash
+  uv tool install --python 3.14 "youtube2post @ https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip"
+  ```
+* A chat extra is also available if you want to [chat on video transcripts](https://github.com/fdepierre/YouTube2Post/edit/main/README.md#chat-with-a-local-ai-optional):
+  ```bash
+  uv tool install --python 3.14 "youtube2post[chat] @ https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip"
+  ```
+* Note that you can cumulate installation extras with `[gpu,chat]`.
 
 ### Check
 
@@ -154,7 +166,7 @@ fully on the GPU, larger ones answer several times slower.
 ## Keep it working
 
 YouTube changes often, and the tool that downloads its videos, yt-dlp, must follow: a new
-version comes out about once a month.
+version comes out about once a month.exitt
 
 - Once a day at most, `yt` checks whether a newer yt-dlp is out and says so in one line.
 - If a download fails because of a YouTube change, `yt` offers to update at once.
@@ -229,5 +241,5 @@ Apache License 2.0, see [LICENSE](LICENSE).
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) for downloading from YouTube,
 [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and
 [Whisper](https://github.com/openai/whisper) for the transcription,
-[Ollama](https://ollama.com/) for the local chat, [uv](https://docs.astral.sh/uv/) for the
-installation.
+[Ollama](https://ollama.com/) for the local chat,
+[uv](https://docs.astral.sh/uv/) for the installation.
