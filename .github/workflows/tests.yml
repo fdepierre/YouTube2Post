@@ -35,7 +35,7 @@ jobs:
       YT2POST_DEVICE: cpu
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
           allow-prereleases: true
@@ -44,7 +44,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Whisper models cache
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
           key: whisper-models-${{ runner.os }}
@@ -67,14 +67,14 @@ jobs:
       YT2POST_DEVICE: cpu
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.14'
           cache: pip
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
           key: whisper-models-${{ runner.os }}
@@ -148,7 +148,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # the stable branch and every version published on it
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
           key: whisper-models-${{ runner.os }}
