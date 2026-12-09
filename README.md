@@ -150,18 +150,19 @@ to find each claim of a video back at its time. The format is described in
 
 ### Chat with a local AI (optional)
 
-Installed with the `[chat]` extra, which includes [Ollama](https://ollama.com),
-YouTube2Post allows you to chat on a transcript with a local AI model:
+Prerequisites:
+1. Install YouTube2Post with the `[chat]` extra, which includes Python [Ollama](https://ollama.com).
+2. Install Ollama on your system ([download](https://ollama.com/download)).
+3. Install an AI model e.g.: `ollama pull qwen3.5:4b`. Pick a model that fits in your
+   graphics card's memory: on 6 GB, `qwen3.5:4b` runs fully on the GPU, larger ones
+   will answer several times slower.
+
+YouTube2Post allows you to chat on a transcript with a local AI model. The model is 
+chosen automatically (the one loaded, or the only one installed); `-m` lets you
+choose. 
 * `yt -c <transcript.txt>` to chat on an existing transcript.
 * `yt -f <link>` to transcribe a video, then start the chat.
 * Type `exit` at the chat prompt to end it.
-
-The feature requires Ollama ([download](https://ollama.com/download)) 
-and a model, e.g.: `ollama pull qwen3.5:4b`;
-
-The model is chosen automatically (the one loaded, or the only one installed); `-m` lets you
-choose. Pick a model that fits in your graphics card's memory: on 6 GB, `qwen3.5:4b` runs
-fully on the GPU, larger ones answer several times slower.
 
 ## Keep it working
 
