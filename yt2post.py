@@ -300,8 +300,8 @@ def run(args):
         try:
             from modules.ollama_manager import OllamaManager
         except ImportError as e:
-            raise Exception(f"The chat needs the ollama package ({e}): install YouTube2Post "
-                            "with its [chat] option, or: pip install ollama") from None
+            raise Exception(f"The chat needs the ollama package ({e}): "
+                            "\"yt --doctor\" shows how to install it") from None
         steps.next()
         model_name = OllamaManager().choose_model(ask=args.model_select)
         steps.done(f"Ollama model: {ui.style(model_name, 'bold')}")

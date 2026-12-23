@@ -39,6 +39,23 @@ class TestDoctor(unittest.TestCase):
         self.assertIn('⚠ yt-dlp 2026.10.26, PyPI not reachable', out)
         self.assertIn('--update', out)
 
+    def test_from_a_clone_pip_installs_what_is_missing(self):
+        with patch.object(doctor.updates, 'install_mode', return_value='clone'):
+            _, out = self.run_doctor({'ollama': None})
+        self.assertIn('-m pip install -U ollama', out)
+
+    def test_installed_with_uv_never_suggests_pip(self):
+        # No pip in a uv tool environment (23 December 2026: the fix shown for the chat failed)
+        missing = dict.fromkeys(('yt-dlp', 'yt-dlp-ejs', 'faster-whisper', 'ollama'))
+        with patch.object(doctor.updates, 'install_mode', return_value='uv-tool'), \
+             patch.object(doctor, 'detect_js_runtimes', return_value={}), \
+             patch.object(doctor.updates, 'installed_version',
+                          side_effect=lambda p='yt-dlp': '12' if p.startswith('nvidia') else None):
+            _, out = self.run_doctor(missing)
+        self.assertNotIn('pip install', out)
+        # The options already installed (here the GPU one) are kept
+        self.assertIn('uv tool install --python 3.14 --force "youtube2post[chat,gpu] @ https://', out)
+
     def test_ollama_is_optional(self):
         _, out = self.run_doctor()
         self.assertIn('⚠ No Ollama server at http://localhost:11434', out)

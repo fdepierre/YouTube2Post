@@ -38,26 +38,55 @@ It installs, skipping what is already there:
 
 You can read [install.ps1](install.ps1) first: it is short.
 
+To [chat about the transcripts](#chat-with-a-local-ai-optional) with Ollama too, use this
+command instead (without Ollama, you do not need it):
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/fdepierre/YouTube2Post/stable/install.ps1))) -Chat"
+```
+
 ### Linux, macOS, WSL
 
-1. Install `uv`
+In a terminal (no `sudo`, no Python or git needed):
+
 ```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
+curl -LsSf https://raw.githubusercontent.com/fdepierre/YouTube2Post/stable/install.sh | sh
 ```
-2. Install YouTube2Post
-* With an NVIDIA card on Linux or WSL:
-  ```bash
-  uv tool install --python 3.14 "youtube2post[gpu] @ https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip"
-  ```
-* Otherwise:
-  ```bash
-  uv tool install --python 3.14 "youtube2post @ https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip"
-  ```
-* A chat extra is also available if you want to [chat on video transcripts](https://github.com/fdepierre/YouTube2Post/edit/main/README.md#chat-with-a-local-ai-optional):
-  ```bash
-  uv tool install --python 3.14 "youtube2post[chat] @ https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip"
-  ```
-* Note that you can cumulate installation extras with `[gpu,chat]`.
+
+It installs the same two things as on Windows, with the GPU library if the computer has an
+NVIDIA card (Linux and WSL on x86-64). You can read [install.sh](install.sh) first.
+
+To [chat about the transcripts](#chat-with-a-local-ai-optional) with Ollama too, use this
+command instead (without Ollama, you do not need it):
+
+```bash
+curl -LsSf https://raw.githubusercontent.com/fdepierre/YouTube2Post/stable/install.sh | sh -s -- --chat
+```
+
+If Ubuntu or Debian answers *"Command 'yt' not found, but can be installed with: sudo apt
+install python3-yt"*, do not install that package: it is another program. Run the command
+above, then open a new terminal.
+
+#### Or step by step
+
+1. Install `uv`, then **open a new terminal** (the current one does not find `uv` yet):
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+2. Install YouTube2Post:
+   * With an NVIDIA card on Linux or WSL:
+     ```bash
+     uv tool install --python 3.14 "youtube2post[gpu] @ https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip"
+     ```
+   * Otherwise:
+     ```bash
+     uv tool install --python 3.14 "youtube2post @ https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip"
+     ```
+   * To [chat about the transcripts](#chat-with-a-local-ai-optional) too, add the chat extra:
+     ```bash
+     uv tool install --python 3.14 "youtube2post[chat] @ https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip"
+     ```
+   * Extras can be combined: `youtube2post[gpu,chat]`.
 
 ### Check
 
@@ -157,15 +186,16 @@ to find each claim of a video back at its time. The format is described in
 ### Chat with a local AI (optional)
 
 Prerequisites:
-1. Install YouTube2Post with the `[chat]` extra, which includes Python [Ollama](https://ollama.com).
+1. Install YouTube2Post with the `[chat]` extra, which includes Python [Ollama](https://ollama.com):
+   the second command of [Install](#install), also when YouTube2Post is already installed.
 2. Install Ollama on your system ([download](https://ollama.com/download)).
 3. Install an AI model e.g.: `ollama pull qwen3.5:4b`. Pick a model that fits in your
    graphics card's memory: on 6 GB, `qwen3.5:4b` runs fully on the GPU, larger ones
    will answer several times slower.
 
-YouTube2Post allows you to chat on a transcript with a local AI model. The model is 
+YouTube2Post allows you to chat on a transcript with a local AI model. The model is
 chosen automatically (the one loaded, or the only one installed); `-m` lets you
-choose. 
+choose.
 * `yt -c <transcript.txt>` to chat on an existing transcript.
 * `yt -f <link>` to transcribe a video, then start the chat.
 * Type `exit` at the chat prompt to end it.
@@ -232,8 +262,8 @@ for an mp3, it is detected on several parts of the audio.
   injection). The local chat model has no tools and no access to your files; with any AI,
   keep a critical eye on answers about a transcript.
 - **The one-command install** trusts this repository's `stable` branch and uv's official
-  installer (`astral.sh`): read them first if in doubt, or type the Linux/macOS commands
-  yourself. Updates bring new versions of yt-dlp and of YouTube2Post; the transcription
+  installer (`astral.sh`): read them first if in doubt, or type their
+  commands yourself. Updates bring new versions of yt-dlp and of YouTube2Post; the transcription
   libraries stay within the tested versions.
 - **Files:** transcript names are made from the video title reduced to safe characters, and
   external commands run without a shell: a title or a link cannot write elsewhere or run a
