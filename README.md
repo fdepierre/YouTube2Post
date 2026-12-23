@@ -40,12 +40,24 @@ You can read [install.ps1](install.ps1) first: it is short.
 
 ### Linux, macOS, WSL
 
+1. Install `uv`
 ```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh     # then open a new terminal
-uv tool install --python 3.14 "youtube2post @ https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip"
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
-
-With an NVIDIA card on Linux or WSL, install `youtube2post[gpu]` instead of `youtube2post`.
+2. Install YouTube2Post
+* With an NVIDIA card on Linux or WSL:
+  ```bash
+  uv tool install --python 3.14 "youtube2post[gpu] @ https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip"
+  ```
+* Otherwise:
+  ```bash
+  uv tool install --python 3.14 "youtube2post @ https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip"
+  ```
+* A chat extra is also available if you want to [chat on video transcripts](https://github.com/fdepierre/YouTube2Post/edit/main/README.md#chat-with-a-local-ai-optional):
+  ```bash
+  uv tool install --python 3.14 "youtube2post[chat] @ https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip"
+  ```
+* Note that you can cumulate installation extras with `[gpu,chat]`.
 
 ### Check
 
@@ -144,18 +156,19 @@ to find each claim of a video back at its time. The format is described in
 
 ### Chat with a local AI (optional)
 
-`yt -c <transcript.txt>` asks questions about a transcript to a model running on your
-computer with [Ollama](https://ollama.com); `yt -f <link>` transcribes, then starts the chat.
-Type `exit` to end it. This needs:
+Prerequisites:
+1. Install YouTube2Post with the `[chat]` extra, which includes Python [Ollama](https://ollama.com).
+2. Install Ollama on your system ([download](https://ollama.com/download)).
+3. Install an AI model e.g.: `ollama pull qwen3.5:4b`. Pick a model that fits in your
+   graphics card's memory: on 6 GB, `qwen3.5:4b` runs fully on the GPU, larger ones
+   will answer several times slower.
 
-1. Ollama ([download](https://ollama.com/download)) and a model: `ollama pull qwen3.5:4b`;
-2. YouTube2Post with its chat option: the install command with `youtube2post[chat]`
-   instead of `youtube2post` (`youtube2post[chat,gpu]` with an NVIDIA card), then
-   `uv tool install --force ...`.
-
-The model is chosen automatically (the one loaded, or the only one installed); `-m` lets you
-choose. Pick a model that fits in your graphics card's memory: on 6 GB, `qwen3.5:4b` runs
-fully on the GPU, larger ones answer several times slower.
+YouTube2Post allows you to chat on a transcript with a local AI model. The model is 
+chosen automatically (the one loaded, or the only one installed); `-m` lets you
+choose. 
+* `yt -c <transcript.txt>` to chat on an existing transcript.
+* `yt -f <link>` to transcribe a video, then start the chat.
+* Type `exit` at the chat prompt to end it.
 
 ## Keep it working
 
@@ -235,5 +248,5 @@ Apache License 2.0, see [LICENSE](LICENSE).
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) for downloading from YouTube,
 [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and
 [Whisper](https://github.com/openai/whisper) for the transcription,
-[Ollama](https://ollama.com/) for the local chat, [uv](https://docs.astral.sh/uv/) for the
-installation.
+[Ollama](https://ollama.com/) for the local chat,
+[uv](https://docs.astral.sh/uv/) for the installation.
