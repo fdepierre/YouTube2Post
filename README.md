@@ -27,7 +27,7 @@ To work on the program itself (clone, tests, publishing), see
 In a **PowerShell terminal** (no administrator, no Python or git needed):
 
 ```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/fdepierre/YouTube2Post/stable/install.ps1 | iex"
+irm https://raw.githubusercontent.com/fdepierre/YouTube2Post/stable/install.ps1 | iex
 ```
 
 It installs, skipping what is already there:
@@ -42,7 +42,7 @@ To [chat about the transcripts](#chat-with-a-local-ai-optional) with Ollama too,
 command instead (without Ollama, you do not need it):
 
 ```powershell
-powershell -ExecutionPolicy ByPass -c "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/fdepierre/YouTube2Post/stable/install.ps1))) -Chat"
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/fdepierre/YouTube2Post/stable/install.ps1))) -Chat
 ```
 
 ### Linux, macOS, WSL
