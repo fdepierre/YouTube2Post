@@ -6,7 +6,7 @@ authoritative, every other form is derived from it, in one direction.
 
 | Information | Produced by | Authoritative file | Derived forms |
 |---|---|---|---|
-| Transcript: segments with start/end times, video metadata, transcription settings | the program (yt-dlp + faster-whisper) | `work/sources/youtube/<Title>_<video_id>/<date>_<model>_<version>.json` (`yt2post-source/1`) | `work/<title>_transcript.txt`, ArchivTrace notebooks |
+| Transcript: segments with start/end times, video metadata, transcription settings | the program (yt-dlp + faster-whisper) | `work/sources/youtube/<Title>_<video_id>/<date>_<model>_<version>.json`, or `work/sources/files/<Title>_<content id>/…` for a local mp3 (`yt2post-source/1`) | `work/<title>_transcript.txt`, ArchivTrace notebooks |
 | State of each video of a playlist (transcribed, failed, pending) | the program | `work/sources/youtube/playlists/<Title>_<playlist_id>.json` (`yt2post-playlist/1`) | ArchivTrace status (`import_sources.py --status`) |
 | Readable transcript for the chat | the program | — (a view) | `work/<title>_transcript.txt` |
 | Chat answers | the LLM (Ollama) | not stored | — |
@@ -29,8 +29,9 @@ work/sources/…/<date>_<model>_<version>.json ← source of truth (machine-prod
 - `text_version`: fingerprint of the segments and of the transcription settings. Writing the
   same transcription again changes nothing; another model or other settings give a new file
   next to the previous one.
-- File names are for people: the folder is `<Title>_<video_id>` (found again by the id if
-  the title changes), the file `<date>_<model>_<first 6 characters of text_version>.json`.
+- File names are for people: the folder is `<Title>_<video_id>` (for a local mp3, the first
+  16 characters of its `sha256` instead; found again by the id if the title changes), the file
+  `<date>_<model>_<first 6 characters of text_version>.json`.
   Programs identify a transcript by `source_id` and `text_version` inside the file.
 - `segments`: `id`, `start`, `end` (seconds), `text`, in time order.
 - The transcription is automatic: its fidelity to the audio is not established.
