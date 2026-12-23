@@ -2,6 +2,10 @@
 #
 #   powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/fdepierre/YouTube2Post/stable/install.ps1 | iex"
 #
+# With the chat about the transcripts (Ollama), the option -Chat:
+#
+#   powershell -ExecutionPolicy ByPass -c "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/fdepierre/YouTube2Post/stable/install.ps1))) -Chat"
+#
 # What it does, step by step (each one is skipped when already done):
 #   1. uv (https://docs.astral.sh/uv/), which installs Python programs and Python itself
 #   2. YouTube2Post, in its own environment with Python 3.14 (downloaded by uv), from the
@@ -9,6 +13,9 @@
 # Nothing needs git, an existing Python or FFmpeg (the audio is decoded by PyAV).
 # To update later: yt --update
 # To uninstall: uv tool uninstall youtube2post
+
+[CmdletBinding()]  # an unknown option is an error
+param([switch]$Chat)
 
 $ErrorActionPreference = 'Stop'
 
@@ -28,10 +35,19 @@ if (Get-Command uv -ErrorAction SilentlyContinue) {
 }
 
 Step '[2/2] YouTube2Post'
+$extras = @()
 $nvidia = Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -like '*NVIDIA*' }
-$package = if ($nvidia) { 'youtube2post[gpu]' } else { 'youtube2post' }
-if ($nvidia) { Write-Host "  NVIDIA card found ($($nvidia[0].Name)): with the GPU libraries" }
+if ($nvidia) {
+    $extras += 'gpu'
+    Write-Host "  NVIDIA card found ($(@($nvidia)[0].Name)): with the GPU library"
+}
+# Installed again without -Chat: keep the chat if it is there, as --force replaces all
+if ($Chat -or (Test-Path "$(uv tool dir)\youtube2post\Lib\site-packages\ollama")) {
+    $extras += 'chat'
+    Write-Host '  with the chat (it also needs Ollama: https://ollama.com/download)'
+}
+$package = if ($extras) { "youtube2post[$($extras -join ',')]" } else { 'youtube2post' }
 uv tool install --python 3.14 --force "$package @ $source"
 if ($LASTEXITCODE -ne 0) { throw "The installation of YouTube2Post failed (uv exit code $LASTEXITCODE)." }
 uv tool update-shell  # the "yt" command in every new terminal

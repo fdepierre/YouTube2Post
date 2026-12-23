@@ -83,7 +83,7 @@ jobs:
 
   install:
     # What a relative does on a new computer: uv, then YouTube2Post with its own
-    # Python 3.14 (install.ps1 on Windows), then "yt" on an mp3 from another folder.
+    # Python 3.14 (install.ps1 or install.sh), then "yt" on an mp3 from another folder.
     # Installs this commit (YT2POST_SOURCE), not the stable branch.
     name: Install with uv, ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -104,12 +104,11 @@ jobs:
           $env:YT2POST_SOURCE = ([Uri]"$env:GITHUB_WORKSPACE").AbsoluteUri
           ./install.ps1
           "$env:USERPROFILE\.local\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
-      - name: Install (Linux, uv)
+      - name: Install (Linux, install.sh)
         if: runner.os == 'Linux'
         run: |
-          curl -LsSf https://astral.sh/uv/install.sh | sh
+          YT2POST_SOURCE="file://$GITHUB_WORKSPACE" sh ./install.sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/uv" tool install --python 3.14 "youtube2post @ file://$GITHUB_WORKSPACE"
       - name: yt --doctor
         run: yt --doctor
         continue-on-error: true   # informative: the transcription below decides
@@ -123,6 +122,20 @@ jobs:
           # In the user's Documents/YouTube2Post (or ~/YouTube2Post without Documents)
           ls "$HOME"/Documents/YouTube2Post/work/*_transcript.txt 2>/dev/null \
             || ls "$HOME"/YouTube2Post/work/*_transcript.txt
+      - name: Again with the chat option (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:YT2POST_SOURCE = ([Uri]"$env:GITHUB_WORKSPACE").AbsoluteUri
+          ./install.ps1 -Chat
+      - name: Again with the chat option (Linux)
+        if: runner.os == 'Linux'
+        run: YT2POST_SOURCE="file://$GITHUB_WORKSPACE" sh ./install.sh --chat
+      - name: The chat option is installed
+        shell: bash
+        run: |
+          yt --doctor > doctor.txt || true
+          grep "ollama (Python)" doctor.txt
 
   update:
     # What a user's "yt --update" does when this commit is published on stable:

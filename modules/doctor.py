@@ -15,7 +15,7 @@ import sys
 import urllib.request
 from importlib import metadata
 
-from . import ui, updates
+from . import paths, ui, updates
 from .clipboard import environment
 from .js_runtime import detect_js_runtimes
 
@@ -28,7 +28,12 @@ def _python_command():
     return f'& "{exe}"' if os.name == 'nt' else f'"{exe}"'
 
 
-PIP = f'{_python_command()} -m pip install -U'
+def _install(packages, *extras):
+    """The command that installs missing packages: with pip, or, installed with
+    `uv tool` (no pip there), the whole program again with the options `extras`."""
+    if updates.install_mode(paths.PROGRAM_DIR) == 'uv-tool':
+        return updates.reinstall_command(*extras)
+    return f'{_python_command()} -m pip install -U {packages}'
 
 
 class _Report:
@@ -84,7 +89,7 @@ def check_youtube(r, base_dir):
     r.section("YouTube download")
     installed = _version('yt-dlp')
     if not installed:
-        r.fail("yt-dlp is not installed", f'{PIP} "yt-dlp[default]"')
+        r.fail("yt-dlp is not installed", _install('"yt-dlp[default]"'))
     else:
         latest = updates.latest_version(timeout=5)  # always asked: the user wants to know
         message = updates.outdated_message(installed, latest)
@@ -98,22 +103,22 @@ def check_youtube(r, base_dir):
             r.ok(f"yt-dlp-ejs {ejs} (YouTube challenge solver)")
         else:
             r.fail("yt-dlp-ejs is missing: YouTube's challenges cannot be solved",
-                   f'{PIP} "yt-dlp[default]"')
+                   _install('"yt-dlp[default]"'))
         try:
             import yt_dlp  # noqa: F401
         except Exception as e:
-            r.fail(f"yt-dlp does not load: {e}", f'{PIP} "yt-dlp[default]"')
+            r.fail(f"yt-dlp does not load: {e}", _install('"yt-dlp[default]"'))
 
     runtimes = detect_js_runtimes()
     if not runtimes:
         r.fail("No JavaScript runtime: YouTube downloads will often fail",
-               f"{PIP} deno   (or install Deno: https://deno.com)")
+               _install('deno') + "   (or install Deno: https://deno.com)")
     else:
         for name, config in runtimes.items():
             r.ok(f"{name} {_run_version(config['path'])} ({config['path']})")
         if 'deno' not in runtimes:
             r.warn("Deno not found: yt-dlp is tested with Deno first, other runtimes may fail",
-                   f"{PIP} deno")
+                   _install('deno'))
 
     mode = updates.install_mode(base_dir)
     r.ok({'uv-tool': "Installed with uv: --update updates the program and yt-dlp",
@@ -130,13 +135,13 @@ def check_transcription(r):
         if version:
             r.ok(f"{package} {version}")
         else:
-            r.fail(f"{package} is not installed", f"{PIP} -r requirements.txt")
+            r.fail(f"{package} is not installed", _install('-r requirements.txt'))
     try:
         add_cuda_library_dirs()
         import ctranslate2
         gpus = ctranslate2.get_cuda_device_count()
     except Exception as e:
-        r.fail(f"CTranslate2 does not load: {e}", f"{PIP} -r requirements.txt")
+        r.fail(f"CTranslate2 does not load: {e}", _install('-r requirements.txt'))
         return
     cuda = {p: _version(p) for p in CUDA_LIBRARY_PACKAGES}
     if gpus:
@@ -144,7 +149,7 @@ def check_transcription(r):
         if missing:
             r.warn(f"{gpus} NVIDIA GPU(s), but {', '.join(missing)} missing: transcription "
                    "on the CPU (slower)",
-                   f'{PIP} nvidia-cublas-cu12')
+                   _install('nvidia-cublas-cu12', 'gpu'))
         else:
             r.ok(f"{gpus} NVIDIA GPU(s), CUDA libraries "
                  + ", ".join(f"{p} {v}" for p, v in cuda.items()))
@@ -173,7 +178,7 @@ def check_ollama(r):
     r.section("Chat with Ollama (optional: -c and -f)")
     version = _version('ollama')
     if not version:
-        r.warn("The ollama Python package is not installed", f"{PIP} ollama")
+        r.warn("The ollama Python package is not installed", _install('ollama', 'chat'))
     else:
         r.ok(f"ollama (Python) {version}")
     url = _ollama_url()

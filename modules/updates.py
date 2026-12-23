@@ -34,6 +34,9 @@ PYPI_URL = 'https://pypi.org/pypi/yt-dlp/json'
 CHECK_EVERY = 24 * 3600  # seconds between two questions to PyPI
 MAX_AGE_DAYS = 30        # stable versions come out about once a month
 CACHE_FILE = 'yt-dlp-latest.json'
+STABLE_URL = 'https://github.com/fdepierre/YouTube2Post/archive/refs/heads/stable.zip'
+# The options of pyproject.toml, each with the package that shows it is installed
+OPTION_PACKAGES = {'chat': 'ollama', 'gpu': 'nvidia-cublas-cu12'}
 
 UPDATE_HINT = ('yt-dlp is probably out of date: run the program with --update '
                '(e.g. "yt --update"); if it is already the latest, with --update --pre')
@@ -131,6 +134,18 @@ def install_mode(base_dir):
     if os.path.isdir(os.path.join(base_dir, '.git')):
         return 'clone'
     return 'pip'
+
+
+def reinstall_command(*extras):
+    """
+    The command that installs the program again with uv, to repair it or to add
+    options ('chat', 'gpu'): there is no pip in a uv tool environment. The options
+    already installed are kept, as --force replaces the whole environment.
+    """
+    options = set(extras) | {option for option, package in OPTION_PACKAGES.items()
+                             if installed_version(package)}
+    name = 'youtube2post' + (f"[{','.join(sorted(options))}]" if options else '')
+    return f'uv tool install --python 3.14 --force "{name} @ {STABLE_URL}"'
 
 
 def update_command(mode, pre=False):
