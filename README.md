@@ -3,9 +3,10 @@
 Turn a YouTube video into text, on your computer, so you can give it to an AI.
 
 You copy the link of a video, you type `yt` (no need to paste the link), and a few minutes
-later the transcript is a text file, its path ready to paste. Give it to an AI (Claude, ChatGPT...) to summarise the video,
-go further on a tutorial, check what was said, or keep up with videos you have no time to
-watch. Playlists, mp3 files, timestamped JSON and a local chat with Ollama are there too.
+later the transcript is a text file, its path ready to paste. Give it to an AI (Claude,
+ChatGPT...) to summarise the video, go further on a tutorial, check what was said, or keep up
+with videos you have no time to watch. Playlists, mp3 files, timestamped JSON and a local chat
+with Ollama are there too.
 
 - **Private:** the audio is transcribed on your computer.
 - **Fast:** with an NVIDIA graphics card, about one minute for half an hour of video.
@@ -15,6 +16,7 @@ To work on the program itself (clone, tests, publishing), see
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Install
+
 ### Main dependencies
 
 * YouTube2Post is written in Python. The installation process will install
@@ -54,7 +56,8 @@ curl -LsSf https://raw.githubusercontent.com/fdepierre/YouTube2Post/stable/insta
 ```
 
 It installs the same two things as on Windows, with the GPU library if the computer has an
-NVIDIA card (Linux and WSL on x86-64). You can read [install.sh](install.sh) first.
+NVIDIA card (Linux and WSL on x86-64). You can read [install.sh](install.sh) first. The
+automatic tests cover Windows and Linux, not macOS.
 
 To [chat about the transcripts](#chat-with-a-local-ai-optional) with Ollama too, use this
 command instead (without Ollama, you do not need it):
@@ -136,8 +139,9 @@ Transcript saved to:
   ✓ Text file path copied to the clipboard
 ```
 
-The transcripts are in the **YouTube2Post** folder of your **Documents**, under `work`. The
-path of the new one is in the clipboard: paste it, or attach the file, in your AI.
+The transcripts are in the **YouTube2Post** folder of your **Documents** (of your home folder
+if it has no Documents, as often in WSL), under `work`. The path of the new one is in the
+clipboard: paste it, or attach the file, in your AI.
 
 ### Every command
 
@@ -154,7 +158,9 @@ path of the new one is in the clipboard: paste it, or attach the file, in your A
 | Fix YouTube downloads that fail | `yt --update` |
 | See every option | `yt --help` |
 
-If the clipboard holds no YouTube link, `yt` asks for a link or an mp3 file.
+If the clipboard holds no YouTube link, `yt` asks for a link or an mp3 file. On a Linux
+desktop, the clipboard needs `wl-clipboard` (Wayland), or `xclip` or `xsel` (X11), from your
+package manager; Windows, WSL and macOS need nothing more.
 
 ### Playlists
 
@@ -177,9 +183,9 @@ them again, e.g. with another model).
 
 `yt -j <link>` also saves the transcript cut into passages, each with its start and end time,
 with the video's title, channel, date and language, in
-`work/sources/youtube/<Title>_<video id>/<date>_<model>_<version>.json`. Use it to quote a
-passage with its time, link to that moment of the video (`&t=<seconds>`), make subtitles, or
-feed other programs: [ArchivTrace](https://github.com/fdepierre/archivtrace) uses these files
+`work/sources/youtube/<Title>_<video id>/<date>_<model>_<version>.json` (`work/sources/files/`
+for an mp3). Use it to quote a passage with its time, link to that moment of the video
+(`&t=<seconds>`), make subtitles, or feed other programs: [ArchivTrace](https://github.com/fdepierre/archivtrace) uses these files
 to find each claim of a video back at its time. The format is described in
 [docs/DATA_LINEAGE.md](docs/DATA_LINEAGE.md).
 
@@ -194,8 +200,8 @@ Prerequisites:
    will answer several times slower.
 
 YouTube2Post allows you to chat on a transcript with a local AI model. The model is
-chosen automatically (the one loaded, or the only one installed); `-m` lets you
-choose.
+chosen automatically (the one loaded, or the only one installed); with several installed and
+none loaded, `yt` asks. `-m` always lets you choose.
 * `yt -c <transcript.txt>` to chat on an existing transcript.
 * `yt -f <link>` to transcribe a video, then start the chat.
 * Type `exit` at the chat prompt to end it.
@@ -207,17 +213,23 @@ version comes out about once a month.
 
 - Once a day at most, `yt` checks whether a newer yt-dlp is out and says so in one line.
 - If a download fails because of a YouTube change, `yt` offers to update at once.
-- `yt --update` updates YouTube2Post and yt-dlp, to the tested version. If YouTube still
-  fails, `yt --update --pre` takes yt-dlp's development version.
+- `yt --update` updates YouTube2Post to its published version and yt-dlp to its latest one;
+  the transcription libraries stay within the tested versions. If YouTube still fails,
+  `yt --update --pre` takes yt-dlp's development version.
   On Windows, from version 0.9.1 or 0.9.2, the first update can end with *"used by
   another process"*: YouTube2Post is updated all the same; run `yt --update` once more.
 - `yt --doctor` shows what is installed and what to fix.
 
-To remove YouTube2Post: `uv tool uninstall youtube2post` (your transcripts stay in Documents).
+Installing again keeps the chat option if you have it. To remove it, uninstall YouTube2Post,
+then install it without the option.
+
+To remove YouTube2Post: `uv tool uninstall youtube2post`. Your transcripts stay, and so do the
+Whisper models (up to 1.6 GB, in `.cache/huggingface` of your home folder, which other
+programs may use too).
 
 ## Settings
 
-`Documents/YouTube2Post/config.json`, created at the first run:
+`config.json`, in the YouTube2Post folder of your transcripts, created at the first run:
 
 ```json
 {

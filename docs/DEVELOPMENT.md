@@ -77,14 +77,15 @@ YouTube ones.
 
 ### On GitHub
 
-`.github/workflows/tests.yml` runs on every push and every Monday:
+`.github/workflows/tests.yml` runs on every push and pull request, and every Monday:
 
 - **Tests**: Linux and Windows, Python 3.11, 3.12 and 3.14 (required); 3.15 on Mondays
   only, for information: it waits for onnxruntime, used by faster-whisper (December
   2026). When it passes, add it to every run;
-- **Install with uv**: what a user does on a new computer: `install.ps1` on Windows, uv on
-  Linux, then `yt` on the test mp3 from another folder; the transcript must be in
-  `Documents/YouTube2Post/work`;
+- **Install with uv**: what a user does on a new computer: `install.ps1` on Windows (run as
+  text, as the README's command does), `install.sh` on Linux, then `yt` on the test mp3 from
+  another folder; the transcript must be in `Documents/YouTube2Post/work` (or
+  `~/YouTube2Post/work` without Documents). Then the install again with the chat option;
 - **Update with yt --update**: what a user's `yt --update` does when this commit is
   published: the current `stable` installed (`install.ps1` on Windows) and used on the test
   mp3, this commit put in its place, the installed version's own `yt --update`, then `yt` on
@@ -100,13 +101,16 @@ month, as pull requests with their tests: merge them when green (`gh pr merge <n
 
 ## Publish a version
 
-Users install and update from the **`stable`** branch (`install.ps1`, the README's commands,
-`yt --update`). Work on `main`; when a version is ready (tests green on GitHub, tried on your
-computer):
+Users install and update from the **`stable`** branch (`install.ps1`, `install.sh`, the
+README's commands, `yt --update`). Work on `main`; when a version is ready (tests
+green on GitHub, tried on your computer):
 
 ```bash
-git push origin main:stable
+git fetch origin
+git push origin origin/main:refs/heads/stable    # main as it is on GitHub, not your local copy
 ```
+
+Without `--force`, git refuses to overwrite anything on `stable`.
 
 `yt --update` brings it to users (`uv tool upgrade youtube2post --reinstall-package
 youtube2post`, which downloads the branch's archive again).
@@ -124,12 +128,21 @@ The **Update** job on GitHub checks both before you publish: an error when a lau
 function is missing, a warning when the program changed and the version did not (bump it
 once per published version, not at every commit).
 
-To try `install.ps1` before publishing, install from the clone:
+To try the installers before publishing, install from the clone (add `-Chat` or `--chat` for
+the chat option):
 
 ```powershell
 $env:YT2POST_SOURCE = "file:///C:/path/to/YouTube2Post"
 powershell -ExecutionPolicy ByPass -File .\install.ps1
 ```
+
+```bash
+YT2POST_SOURCE=file:///path/to/YouTube2Post sh ./install.sh
+```
+
+The README's Windows command must stay typed directly in PowerShell: written as
+`powershell -ExecutionPolicy ByPass -c "irm ... | iex"`, Microsoft Defender blocked it as a
+Trojan on 23 December 2026 (a false alarm on that command line).
 
 Not yet on PyPI: first, the generic `modules` package should be renamed (`youtube2post/`),
 and a few people should have used the `stable` version for some weeks.
@@ -155,7 +168,8 @@ and a few people should have used the `stable` version for some weeks.
 
 - **Where the files go** (`modules/paths.py`): run from a clone (a `config.json` next to
   `yt2post.py`), in the clone; installed, in `Documents/YouTube2Post` (the real Documents
-  folder on Windows, even moved to OneDrive), created at the first run; `YT2POST_HOME` wins.
+  folder on Windows, even moved to OneDrive; the home folder if there is no Documents),
+  created at the first run; `YT2POST_HOME` wins.
 - **Imports:** yt-dlp, faster-whisper and ollama are imported only when a step needs them, so
   `--help`, `--doctor` and `--update` work even when one is missing or broken.
 - **YouTube:** yt-dlp solves YouTube's JavaScript challenges with Deno (first), or Node, Bun,
@@ -225,6 +239,7 @@ YouTube2Post/
 ├── .github/                    # Tests on GitHub (scripts/check_update.py), Dependabot
 ├── config.json                 # Settings when run from the clone
 ├── install.ps1                 # Installation on Windows in one command
+├── install.sh                  # Installation on Linux, macOS and WSL in one command
 ├── pyproject.toml              # The package: dependencies, the "yt" command
 ├── requirements.txt            # Dependencies for "python yt2post.py"
 └── yt2post.py                  # The program
